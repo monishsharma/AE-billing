@@ -32,9 +32,7 @@ import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
 
 const VendorSupplyRates = ({
   id,
-  steps,
-  index,
-  prevStep,
+  registerValidation,
   vendorForm,
   saveData,
   updateVendorList,
@@ -65,8 +63,8 @@ const VendorSupplyRates = ({
     activeTab.id === FILTER_OPTION[0].id
       ? vendorSupplyRateRows
       : vendorSupplyRateRows.filter(
-          (item) => item.code === activeTab.label
-        );
+        (item) => item.code === activeTab.label
+      );
 
   const handleAdd = () => {
     setProductModal({
@@ -137,6 +135,11 @@ const VendorSupplyRates = ({
     });
   };
 
+  React.useEffect(() => {
+    registerValidation(nextStepHandler);
+    return () => registerValidation(null);
+  }, [registerValidation]);
+
 
   const nextStepHandler = () => {
 
@@ -147,7 +150,7 @@ const VendorSupplyRates = ({
       ...rest
     } = vendorForm;
 
-    const action = id ? () => updateVendorConnect(id,rest) : () => updateVendorList(rest);
+    const action = id ? () => updateVendorConnect(id, rest) : () => updateVendorList(rest);
 
     action()
       .then(async () => {
@@ -163,6 +166,7 @@ const VendorSupplyRates = ({
         console.log(err);
         setIsLoading(false);
       });
+    return true;
   };
 
   if (isLoading) {
@@ -171,188 +175,168 @@ const VendorSupplyRates = ({
 
   return (
     <>
-      <Box mt={2} sx={{ height: 450 }}>
-        <Paper
-          elevation={1}
-          sx={{
-            border: "1px solid",
-            borderColor: "divider",
-            borderRadius: 3,
-            overflow: "hidden",
-            height: 425,
-          }}
-        >
-          <Box
-            sx={{
-              px: 3,
-              py: 2,
-              display: "flex",
-              justifyContent:
-                "space-between",
-              alignItems: "center",
-              gap: 2,
-            }}
+
+      <Box
+        sx={{
+          py: 1,
+          display: "flex",
+          justifyContent:
+            "space-between",
+          alignItems: "center",
+          gap: 2,
+          flexDirection: {
+            xs: "column",
+            sm: "row",
+          },
+        }}
+      >
+        <Box>
+          <Typography
+            variant="h6"
+            fontWeight={700}
           >
-            <Box>
-              <Typography
-                variant="h6"
-                fontWeight={700}
-              >
-                Products
-              </Typography>
+            Products
+          </Typography>
 
-              <Typography
-                variant="body2"
-                color="text.secondary"
-              >
-                Manage product rates and
-                specifications
-              </Typography>
-
-              <Box mt={2}>
-                <PoTypeFilter
-                  selected={activeTab}
-                  onChange={(
-                    selectedValue
-                  ) =>
-                    setActiveTab(
-                      selectedValue
-                    )
-                  }
-                />
-              </Box>
-            </Box>
-
-            <Button
-              variant="contained"
-              className="outlinedCustomBtn"
-              onClick={handleAdd}
-            >
-              Add Product
-            </Button>
-          </Box>
-
-          <TableContainer
-            sx={{
-              px: 1,
-              maxHeight: 300,
-            }}
+          <Typography
+            variant="body2"
+            color="text.secondary"
           >
-            <Table stickyHeader>
-            <TableHead>
-              <TableRow>
-                {COLUMNS.map(
-                  (column) => (
-                    <TableCell
-                      key={column.key}
-                      align={
-                        column.align ||
-                        "left"
-                      }
-                      sx={{
-                        width:
-                          column.width,
-                        minWidth:
-                          column.minWidth,
-                        fontWeight: 600,
-                      }}
-                    >
-                      {column.label}
-                    </TableCell>
-                  )
-                )}
+            Manage product rates and
+            specifications
+          </Typography>
 
-                <TableCell
-                  align="center"
-                  width={100}
-                >
-                  Actions
-                </TableCell>
-              </TableRow>
-            </TableHead>
-
-            <TableBody>
-              {filteredProducts.length >
-              0 ? (
-                filteredProducts.map(
-                  (product) => {
-                    const rowIndex =
-                      vendorSupplyRateRows.indexOf(
-                        product
-                      );
-
-                    return (
-                      <TableRow
-                        key={product._id || rowIndex}
-                        hover
-                      >
-                        {
-                          COLUMNS.map((column) => {
-                            const value = product[column.key];
-                            return (
-                              <TableCell
-                                key={column.key}
-                                align={column.align || "left"}
-                              >
-                                {
-                                  column.render ? column.render(value,product) : value ?? "-"
-                                }
-                              </TableCell>
-                            );
-                          }
-                        )}
-
-                        <TableCell align="center">
-                          <IconButton
-                            size="small"
-                            onClick={() => handleEdit(product,rowIndex)}
-                          >
-                            <EditOutlinedIcon fontSize="small" />
-                          </IconButton>
-
-                          <IconButton
-                            size="small"
-                            color="error"
-                            onClick={() => deleteRow({ rowIndex })}
-                          >
-                            <DeleteOutlineIcon fontSize="small" />
-                          </IconButton>
-                        </TableCell>
-                      </TableRow>
-                    );
-                  }
+          <Box mt={2}>
+            <PoTypeFilter
+              selected={activeTab}
+              onChange={(
+                selectedValue
+              ) =>
+                setActiveTab(
+                  selectedValue
                 )
-              ) : (
-                <TableRow>
+              }
+            />
+          </Box>
+        </Box>
+
+        <Button
+          variant="contained"
+          className="outlinedCustomBtn"
+          onClick={handleAdd}
+          sx={{ width: { xs: "100%", sm: "auto" } }}
+        >
+          Add Product
+        </Button>
+      </Box>
+
+      <TableContainer
+        sx={{
+          px: 1,
+        }}
+      >
+        <Table stickyHeader>
+          <TableHead>
+            <TableRow>
+              {COLUMNS.map(
+                (column) => (
                   <TableCell
-                    colSpan={COLUMNS.length + 1}
-                    align="center"
+                    key={column.key}
+                    align={
+                      column.align ||
+                      "left"
+                    }
                     sx={{
-                      py: 6,
-                      color: "text.secondary",
+                      width:
+                        column.width,
+                      minWidth:
+                        column.minWidth,
+                      fontWeight: 600,
                     }}
                   >
-                    No supply rates
-                    found
+                    {column.label}
                   </TableCell>
-                </TableRow>
+                )
               )}
-            </TableBody>
-            </Table>
-          </TableContainer>
-        </Paper>
-      </Box>
 
-      <Box>
-        <StepperButton
-          steps={steps}
-          index={index}
-          handleNext={
-            nextStepHandler
-          }
-          handleBack={prevStep}
-        />
-      </Box>
+              <TableCell
+                align="center"
+                width={100}
+              >
+                Actions
+              </TableCell>
+            </TableRow>
+          </TableHead>
+
+          <TableBody>
+            {filteredProducts.length >
+              0 ? (
+              filteredProducts.map(
+                (product) => {
+                  const rowIndex =
+                    vendorSupplyRateRows.indexOf(
+                      product
+                    );
+
+                  return (
+                    <TableRow
+                      key={product._id || rowIndex}
+                      hover
+                    >
+                      {
+                        COLUMNS.map((column) => {
+                          const value = product[column.key];
+                          return (
+                            <TableCell
+                              key={column.key}
+                              align={column.align || "left"}
+                            >
+                              {
+                                column.render ? column.render(value, product) : value ?? "-"
+                              }
+                            </TableCell>
+                          );
+                        }
+                        )}
+
+                      <TableCell align="center">
+                        <IconButton
+                          size="small"
+                          onClick={() => handleEdit(product, rowIndex)}
+                        >
+                          <EditOutlinedIcon fontSize="small" />
+                        </IconButton>
+
+                        <IconButton
+                          size="small"
+                          color="error"
+                          onClick={() => deleteRow({ rowIndex })}
+                        >
+                          <DeleteOutlineIcon fontSize="small" />
+                        </IconButton>
+                      </TableCell>
+                    </TableRow>
+                  );
+                }
+              )
+            ) : (
+              <TableRow>
+                <TableCell
+                  colSpan={COLUMNS.length + 1}
+                  align="center"
+                  sx={{
+                    py: 6,
+                    color: "text.secondary",
+                  }}
+                >
+                  No supply rates
+                  found
+                </TableCell>
+              </TableRow>
+            )}
+          </TableBody>
+        </Table>
+      </TableContainer>
 
       <ProductDialog
         open={productModal.open}

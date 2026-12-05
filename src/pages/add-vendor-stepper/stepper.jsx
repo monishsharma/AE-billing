@@ -1,6 +1,14 @@
-import VendorDetails from "../../components/vendor-steps/vendor-detail";
-import VendorPlantDetails from "../../components/vendor-steps/vendor-plant-detail";
-import VendorSupplyRates from "../../components/vendor-steps/vendor-supply-rates";
+import React, { lazy, Suspense } from "react";
+
+const VendorDetails = lazy(() =>
+  import("../../components/vendor-steps/vendor-detail")
+);
+const VendorPlantDetails = lazy(() =>
+  import("../../components/vendor-steps/vendor-plant-detail")
+);
+const VendorSupplyRates = lazy(() =>
+  import("../../components/vendor-steps/vendor-supply-rates")
+);
 import { VENDOR_STEPS } from "../../constants/app-constant";
 
 

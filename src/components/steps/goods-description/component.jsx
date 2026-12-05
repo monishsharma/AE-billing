@@ -29,13 +29,10 @@ import Swal from "sweetalert2";
 
 
 const GoodsDescription = ({
-    index,
-    steps,
     config,
-    handleNext,
     purchaseOrder,
-    handleBack,
     invoiceForm,
+    registerValidation,
     getPoListConnect,
     saveDataConnect,
     getPODetailConnect,
@@ -76,11 +73,12 @@ const GoodsDescription = ({
 
     const showToast = ({ type, text, ...rest }) =>
             toast[type](text, {
-                position: "bottom-right",
-                autoClose: 1500,
-                hideProgressBar: false,
-                closeOnClick: false,
-                pauseOnHover: false,
+                position: "bottom-center",
+                autoClose: 1000,
+                size: "small",
+                hideProgressBar: true,
+                closeOnClick: true,
+                pauseOnHover: true,
                 draggable: false,
                 progress: undefined,
                 theme: "colored",
@@ -124,6 +122,8 @@ const GoodsDescription = ({
 
     const [isFetchingPO, setIsFetchingPO] = useState(true);
 
+    const [isFetchingASNDetail, setisFetchingASNDetail] = useState(true);
+
     const [totalItems, setTotalItems] = useState([]);
 
     const [localItems, setLocalItems] = useState([]);
@@ -159,8 +159,12 @@ const GoodsDescription = ({
                 })
             }
             getPoListConnect(filters)
-            .then((_) => setIsFetchingPO(false))
-            .catch((_) => setIsFetchingPO(false))
+            .then((_) => {
+                setIsFetchingPO(false);
+            })
+            .catch((_) => {
+                setIsFetchingPO(false);
+            })
         }
 
     }, [orderType, orderTypeOptions, selectedCompany, customer, branch, getPoListConnect]);
@@ -178,28 +182,28 @@ const GoodsDescription = ({
 
     React.useEffect(() => {
         if (po && po.length && po[0] && po[0].length === 10 && selectedCompany === COMPANY_TYPE.ASHOK) {
-            setIsFetchingPO(true);
-            showToast({
-                type: "info",
-                text: "Fetching PO Detail...",
-            });
+            setisFetchingASNDetail(true);
+            // showToast({
+            //     type: "info",
+            //     text: "Fetching PO Detail...",
+            // });
             getPODetailConnect({ poNumber: po[0] })
             .then((res) => {
                 setPoDetail(res.poDetail);
-                showToast({
-                    type: "success",
-                    text: "PO Detail Fetched Successfully",
-                });
-                setIsFetchingPO(false);
+                // showToast({
+                //     type: "success",
+                //     text: "PO Detail Fetched Successfully",
+                // });
+                setisFetchingASNDetail(false);
 
             })
             .catch((error) => {
                 setPoDetail([]);
-                showToast({
-                    type: "error",
-                    text: error.error,
-                });
-                setIsFetchingPO(false);
+                // showToast({
+                //     type: "error",
+                //     text: error.error,
+                // });
+                setisFetchingASNDetail(false);
             });
         }
     }, [po]);
@@ -242,6 +246,11 @@ const GoodsDescription = ({
         }
 
     }, [po, poDetail, selectedCompany, items.length]);
+
+    React.useEffect(() => {
+        registerValidation(handleNextHandler);
+        return () => registerValidation(null);
+    }, [registerValidation]);
 
     const toggleModal = () => setShowModal(!showModal);
 
@@ -379,9 +388,7 @@ const GoodsDescription = ({
         const isItemsValid = validationResult.every(validationObj =>
             Object.values(validationObj).every(Boolean)
         );
-        if (isInvoiceValid && isItemsValid) {
-            handleNext();
-        }
+        return isInvoiceValid && isItemsValid;
     };
 
     const addItem = () => {
@@ -556,9 +563,10 @@ const GoodsDescription = ({
             />}
             <Box
                 component="form"
-                sx={{ '& > :not(style)': { m: 1, width: '100%',height: "100%" } }}
+                sx={{ '& > :not(style)': { width: '100%',height: "100%", mt:2 } }}
                 noValidate
                 autoComplete="off"
+
             >
                 <Grid container spacing={2}>
                     {INPUTS.map((input, index) => {
@@ -645,8 +653,10 @@ const GoodsDescription = ({
                                             fullWidth
                                         />
                                         {
-                                            input?.span?.show && purchaseOrderData.length > 0 && !isFetchingPO &&
-                                            <Typography variant="caption" fontWeight={500}  ml={1} display="flex" onClick={toggleModal}>
+                                            input?.span?.show && purchaseOrderData.length > 0 && isFetchingPO ?
+                                            <Skeleton variant="text"  animation="wave" />
+                                            :
+                                            <Typography variant="caption" fontWeight={500}   display="flex" onClick={toggleModal}>
                                                 {input?.span?.text}
                                             </Typography>
                                         }
@@ -759,11 +769,11 @@ const GoodsDescription = ({
                                                     {...row.extraProps}
                                                 />
                                                 {
-                                                    row.span && item["sno"].toString().length >= 2 && selectedCompany === COMPANY_TYPE.ASHOK && poDetail && poDetail.items &&
-                                                    <Typography variant="caption" display="block" color="secondary" style={{fontSize: "10px", marginTop: "5px"}} >
+                                                    row.span && item["sno"].toString().length >= 2 && selectedCompany === COMPANY_TYPE.ASHOK  &&
+                                                    <Typography variant="caption" display="block" color="#6c5ce7" style={{fontSize: "10px", marginTop: "5px", }} >
                                                         {
-                                                            isFetchingPO ? <Skeleton variant="text"  animation="wave" /> :
-                                                            `ASN Qty: ${asnQty?.[idx]?.totalQty} | Left: ${asnQty?.[idx]?.qtyLeft}`
+                                                            isFetchingASNDetail ? <Skeleton variant="text"  animation="wave" /> :
+                                                            `ASN Qty: ${asnQty?.[idx]?.totalQty??0} | Left: ${asnQty?.[idx]?.qtyLeft??0}`
                                                         }
                                                     </Typography>
                                                 }
@@ -779,7 +789,7 @@ const GoodsDescription = ({
                                     </Button>
                                     :
                                     <Box display="flex" justifyContent="space-around" alignItems="center" width="100%" height="100%">
-                                        {items.length <= 9 && <FileCopyIcon onClick={() => copyItem(idx)} sx={{height: "100%"}} color="primary" />}
+                                        {items.length <= 9 && <FileCopyIcon onClick={() => copyItem(idx)} sx={{height: "100%", color: "#6c5ce7"}} />}
                                         {items.length > 1 && <DeleteOutlinedIcon onClick={() => deleteItem(idx)} sx={{height: "100%"}} color="error" />}
                                     </Box>
                                 }
@@ -797,16 +807,9 @@ const GoodsDescription = ({
                         </Box>
                     )
                 }
-                <div className="mt-4">
+                {/* <div className="mt-4">
                     <Summary invoiceForm={invoiceForm} saveDataConnect={saveDataConnect}/>
-                </div>
-
-                <StepperButton
-                    index={index}
-                    steps={steps}
-                    handleNext={handleNextHandler}
-                    handleBack={handleBack}
-                />
+                </div> */}
 
             </Box>
         </>

@@ -1,254 +1,178 @@
-import * as React from 'react';
-import Box from '@mui/material/Box';
-import Stepper from '@mui/material/Stepper';
-import Step from '@mui/material/Step';
-import StepLabel from '@mui/material/StepLabel';
-import StepContent from '@mui/material/StepContent';
-import Button from '@mui/material/Button';
-import Paper from '@mui/material/Paper';
-import Typography from '@mui/material/Typography';
-const InvoiceDetail = React.lazy(() => import('../steps/invoice-detail'));
-const BuyerDetail = React.lazy(() => import('../steps/buyer-detail'));
+
+import React, { useEffect, useState, useRef } from "react";
+import { useParams } from "react-router-dom";
+import {
+  Box,
+  Typography,
+  useMediaQuery,
+  useTheme,
+} from "@mui/material";
+import { STEPPER_NAME } from "../../constants/app-constant";
+import InvoiceAmount from "./invoiceAmount";
+import PageLoader from "../page-loader";
+import Stepper from "../../shared/components/stepper";
+import RenderHeader from "./renderHeader";
+
+
+const InvoiceDetail = React.lazy(() => import("../steps/invoice-detail"));
+const BuyerDetail = React.lazy(() => import("../steps/buyer-detail"));
 const GoodsDescription = React.lazy(() => import("../steps/goods-description"));
-const ShippingDetails = React.lazy(() => import("../steps/shipping-detail"));
-import { STEPPER_NAME } from '../../constants/app-constant';
-import { useParams } from 'react-router-dom';
-import PageLoader from '../page-loader';
+const ShippingDetail = React.lazy(() => import("../steps/shipping-detail"));
 
 const steps = [
   {
-    label: 'Invoice Detail',
-    stepName: STEPPER_NAME.INVOICE_DETAILS,
-    component: InvoiceDetail
+    id: STEPPER_NAME.INVOICE_DETAILS,
+    label: "Invoice Details",
+    shortLabel: "Invoice",
+    component: InvoiceDetail,
   },
   {
-    label: 'Buyer Detail',
-    stepName: STEPPER_NAME.BUYER_DETAIL,
-    component: BuyerDetail
+    id: STEPPER_NAME.BUYER_DETAIL,
+    label: "Buyer Details",
+    shortLabel: "Buyer",
+    component: BuyerDetail,
   },
   {
-    label: 'Goods Description',
-    stepName: STEPPER_NAME.GOODS_DESCRIPTION,
-    component: GoodsDescription
+    id: STEPPER_NAME.GOODS_DESCRIPTION,
+    label: "Goods Description",
+    shortLabel: "Goods",
+    component: GoodsDescription,
   },
   {
-    label: 'Shipping Detail',
-    stepName: STEPPER_NAME.SHIPMENT_DETAIL,
-    component: ShippingDetails
+    id: STEPPER_NAME.SHIPMENT_DETAIL,
+    label: "Shipping Details",
+    shortLabel: "Shipping",
+    component: ShippingDetail,
   },
-
 ];
 
-export default function InvoiceStepper({
-    config,
-    invoiceForm,
-    saveDataConnect,
-    getConfigConnect,
-    setCurrentStepConnect,
-    getInvoiceListConnect,
-    saveApiDataConnect,
-    getHsnCodeListConnect
-}) {
-
-  const {currentStep, invoiceDetail, buyerDetail, goodsDescription, shippingDetail} = invoiceForm;
-
+const InvoiceStepper = ({
+  invoiceForm,
+  config,
+  saveDataConnect,
+  getConfigConnect,
+  setCurrentStepConnect,
+  getInvoiceListConnect,
+  saveApiDataConnect,
+  getHsnCodeListConnect,
+}) => {
   const { id } = useParams();
-  const {vendorsList = []} = config;
+  const theme = useTheme();
+  const stepValidationRef = useRef(null);
+  // const isMobile = useMediaQuery(theme.breakpoints.down("sm"));
 
-  const [activeStep, setActiveStep] = React.useState(currentStep);
-  const [isLoading, setIsLoading] = React.useState(false)
-  const stepRefs = React.useRef([]);
+  const { vendorsList = [] } = config;
 
 
-  React.useEffect(() => {
-    // Delay scroll to allow expand animation to finish
-    const timeout = setTimeout(() => {
-      const el = stepRefs.current[activeStep];
-      if (el) {
-        el.scrollIntoView({
-          behavior: "smooth",
-          block: "start",
-        });
-      }
-    }, 500); // adjust 300–500ms for smoother sync with MUI animation
+  const [isLoading, setIsLoading] = useState(false);
 
-    return () => clearTimeout(timeout);
-  }, [activeStep]);
+  const invoiceDetail = invoiceForm?.invoiceDetail;
+  const buyerDetail = invoiceForm?.buyerDetail;
+  const goodsDescription = invoiceForm?.goodsDescription;
+  const shippingDetail = invoiceForm?.shippingDetail;
 
-  React.useEffect(() => {
-    async function fetchConfigData() {
-    await getConfigConnect();
-    await getHsnCodeListConnect();
-  }
-    fetchConfigData();
+  const invoiceSteps = steps.map((step, index) => ({
+    ...step,
+    completed: [
+      Boolean(invoiceDetail?.invoiceNO),
+      Boolean(buyerDetail?.materialCode),
+      Boolean(goodsDescription?.po),
+      Boolean(shippingDetail?.vehicleNo),
+    ][index],
+  }));
 
-  }, [getConfigConnect, getHsnCodeListConnect])
 
-  React.useEffect(() => {
-    if (id && vendorsList.length) {
-    setIsLoading(true);
+  useEffect(() => {
+    getConfigConnect?.();
+    getHsnCodeListConnect?.();
+  }, [getConfigConnect, getHsnCodeListConnect]);
 
-      getInvoiceListConnect({id})
-      .then((res) => {
-        const resCopy = JSON.parse(JSON.stringify(res));
-        const  {buyerDetail = {}} = resCopy;
-        if (buyerDetail) {
-          const index = vendorsList.findIndex(option => option.label === buyerDetail.customer);
-          const selectedCustomer = vendorsList[index];
-          if (selectedCustomer && !selectedCustomer.customerName) {
+
+  // Fetch existing invoice
+  useEffect(() => {
+    if (!id) return;
+
+    const fetchInvoice = async () => {
+      setIsLoading(true);
+      getInvoiceListConnect({ id })
+        .then((res) => {
+          const resCopy = JSON.parse(JSON.stringify(res));
+          const { buyerDetail = {} } = resCopy;
+          if (buyerDetail) {
+            const index = vendorsList.findIndex(option => option.label === buyerDetail.customer);
+            const selectedCustomer = vendorsList[index];
+            if (selectedCustomer && !selectedCustomer.customerName) {
               resCopy.buyerDetail.customerName = selectedCustomer.label;
               resCopy.buyerDetail.customer = selectedCustomer.id;
+            }
           }
-        }
           saveApiDataConnect({
-              data: {
-                  currentStep: 0,
-                  ...resCopy
-              }
+            data: {
+              currentStep: 0,
+              ...resCopy
+            }
           });
-        setIsLoading(false);
+          setIsLoading(false);
 
-      })
-      .catch(() => {
-        setIsLoading(false);
-      })
-    }
+        })
+        .catch((error) => {
+          console.log(error)
+          // setIsLoading(false);
+        })
+    };
 
-  }, [id, vendorsList.length])
-
-  const handleBack = () => {
-    setActiveStep((prevActiveStep) => prevActiveStep - 1);
-    setCurrentStepConnect({
-        step: activeStep - 1
-    })
-  };
-
-  const handleNext = () => {
-    setActiveStep((prevActiveStep) => prevActiveStep + 1);
-    setCurrentStepConnect({
-        step: activeStep + 1
-    })
-  };
-
-  const handleReset = () => {
-    setActiveStep(0);
-    getConfigConnect();
-  };
-
-  const getSubtitle = (stepName) => {
-    if (stepName === STEPPER_NAME.INVOICE_DETAILS) {
-      return `${invoiceDetail.company} - ${invoiceDetail.invoiceNO}`;
-    }
-    if (stepName === STEPPER_NAME.BUYER_DETAIL) {
-      return `${buyerDetail.customerName || buyerDetail.customer}`;
-    }
-    if (stepName === STEPPER_NAME.GOODS_DESCRIPTION) {
-      return `PO - ${goodsDescription?.poDisplay || goodsDescription.po}`;
-    }
-  }
-
-  const isStepCompleted = (step) => {
-
-    switch (step.stepName) {
-      case STEPPER_NAME.INVOICE_DETAILS:
-        return Boolean(invoiceDetail?.invoiceNO);
-      case STEPPER_NAME.BUYER_DETAIL:
-        return Boolean(buyerDetail?.materialCode);
-      case STEPPER_NAME.GOODS_DESCRIPTION:
-        return Boolean(goodsDescription?.po);
-      case STEPPER_NAME.SHIPMENT_DETAIL:
-        return Boolean(shippingDetail?.vehicleNo);
-      default:
-        return false;
-    }
-  };
-
-  const jumpToStep = (stepIndex) => {
-
-    const canJump = steps.slice(0, stepIndex).every((s, i) => isStepCompleted(s, i));
-
-    if (canJump && id) {
-      setActiveStep(stepIndex);
-      setCurrentStepConnect({ step: stepIndex });
-    } else {
-      console.warn("You can't jump ahead, previous steps incomplete");
-    }
-  };
+    fetchInvoice();
+  }, [id]);
 
 
 
-  if (isLoading) return <PageLoader />
+
+
+  if (isLoading) return <PageLoader />;
+
 
   return (
-    <Box>
-      <Stepper activeStep={activeStep} orientation="vertical"
-        sx={{
-          '& .MuiStepIcon-root': {
-            color: 'gray', // Change color for active step
-          },
-          '& .MuiStepIcon-root.Mui-active': {
-          color: 'black', // Color for the active step
-        },
-         '& .MuiStepIcon-root.Mui-completed': {
-          color: 'black', // Color for the active step
-        },
-        }}
-      >
-        {steps.map((step, index) => (
-          //
-            <Step ref={(el) => (stepRefs.current[index] = el)} completed={isStepCompleted(step)} key={step.label}  sx={{cursor: 'pointer'}}>
-              <StepLabel onClick={() => jumpToStep(index)}>
-                <Box display="flex" flexDirection="row" alignItems="center" justifyContent="space-between" width="100%">
-                  <Typography variant="h5">{step.label}</Typography>
-                  {/* {
-                    activeStep === index &&
-                    <Button
-                      size="small"
-                      color="error"
-                      variant="contained"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        // Implement delete logic here, e.g., call an API to delete the invoice
-                        console.log("Delete invoice");
-                      }}
-                    >
-                      Delete Invoice
-                    </Button>
-                  } */}
-                </Box>
-                <Typography variant="subtitle2" color="textSecondary">
-                  {getSubtitle(step.stepName)}
-                </Typography>
-              </StepLabel>
-              <StepContent sx={{
-                p: {
-                  xs: 0,
-                  md: 1
-                }
-              }}
+    <Stepper
+      title="Create Invoice"
+      description="Complete the details to create your invoice"
+      steps={invoiceSteps}
+      stepFormDetail={invoiceForm}
+      initialStep={invoiceForm?.currentStep || 0}
+      isLoading={isLoading}
+      onStepChange={(step) => {
+        setCurrentStepConnect?.({ step });
+      }}
+      renderHeader={(currentStep) => {
+        return (
+          <RenderHeader
+            currentStep={currentStep}
+            invoiceForm={invoiceForm}
+            saveDataConnect={saveDataConnect}
+          />
+        );
+      }}
+      renderStep={(currentStep, registerValidation) => {
 
-              >
-                <step.component
-                  index={index}
-                  steps={steps}
-                  handleNext={handleNext}
-                  invoiceForm={invoiceForm}
-                  handleBack={handleBack}
-                  saveDataConnect={saveDataConnect}
-                />
+        const StepComponent = currentStep.component;
 
-              </StepContent>
-            </Step>
-        ))}
-      </Stepper>
-      {activeStep === steps.length && (
-        <Paper square elevation={0} sx={{ p: 3 }}>
-          <Typography>All steps completed - you&apos;re finished</Typography>
-          <Button onClick={handleReset} sx={{ mt: 1, mr: 1, color: "black" }}>
-            Reset
-          </Button>
-        </Paper>
-      )}
-    </Box>
+        return (
+          <StepComponent
+            invoiceForm={invoiceForm}
+            config={config}
+            steps={steps}
+            registerValidation={registerValidation}
+            saveDataConnect={saveDataConnect}
+            getConfigConnect={getConfigConnect}
+            setCurrentStepConnect={setCurrentStepConnect}
+            getInvoiceListConnect={getInvoiceListConnect}
+            saveApiDataConnect={saveApiDataConnect}
+            getHsnCodeListConnect={getHsnCodeListConnect}
+          />
+        );
+      }}
+    />
   );
-}
+
+};
+
+export default InvoiceStepper;

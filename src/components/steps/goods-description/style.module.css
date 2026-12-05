@@ -23,7 +23,7 @@
   border-radius: 0px;
   column-gap: 0.5rem;
   grid-template-columns: repeat(18, 1fr);
-  padding: 1rem;
+  padding: 0.5rem;
 }
 
 .itemsContainer div {
