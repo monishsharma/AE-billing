@@ -12,12 +12,10 @@ import { getNextInvoiceNo, getPreviousInvoiceNo } from '../../../helpers/get-inv
 import { useParams } from 'react-router-dom';
 
 export default function InvoiceDetail({
-  index,
-  steps,
   handleNext,
-  handleBack,
   invoiceForm,
-  saveDataConnect
+  saveDataConnect,
+  registerValidation
 }) {
 
     const { id } = useParams();
@@ -68,6 +66,11 @@ export default function InvoiceDetail({
         }
     }, [invoiceDetailState.company, config, company, id]);
 
+    React.useEffect(() => {
+        registerValidation(performValidation);
+        return () => registerValidation(null);
+    }, [registerValidation]);
+
 
     const performValidation = () => {
         const updatedValidation = Object.keys(invoiceFormDetail).reduce((acc, key) => {
@@ -108,9 +111,7 @@ export default function InvoiceDetail({
     return (
         <Box
             component="form"
-            sx={{
-                '& > :not(style)': { m: 1, width: '100%' },
-            }}
+
             noValidate
             autoComplete="off"
         >
@@ -162,12 +163,6 @@ export default function InvoiceDetail({
                     );
                 })}
             </Grid>
-            <StepperButton
-                index={index}
-                steps={steps}
-                handleNext={handleNextHandler}
-                handleBack={handleBack}
-            />
         </Box>
     );
 }

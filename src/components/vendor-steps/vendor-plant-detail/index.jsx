@@ -8,12 +8,9 @@ import { VENDOR_STEPS, getCustomerGSTINDetail } from '../../../constants/app-con
 import Divider from '@mui/material/Divider';
 
 const VendorPlantDetails = ({
-    index,
-    steps,
     vendorForm,
     saveData,
-    prevStep,
-    nextStep
+    registerValidation
 }) => {
 
     const plantRowsRef = React.useRef([]);
@@ -37,6 +34,11 @@ const VendorPlantDetails = ({
 
         return () => clearTimeout(timer);
     }, [scrollToIndex]);
+
+    React.useEffect(() => {
+        registerValidation(nextStepHandler);
+        return () => registerValidation(null);
+    }, [registerValidation]);
 
     const addRow = () => {
         const length = vendorPlantDetailRows?.length || 0;
@@ -65,12 +67,12 @@ const VendorPlantDetails = ({
     }
 
     const validateRows = () => {
+        let isRowValid = true;
         const newErrors = vendorPlantDetailRows.map((row) => {
             let rowError = {};
-
             PLANT_DETAIL_INPUTS.forEach((input) => {
                 const value = row[input.name];
-
+                isRowValid = isRowValid && !!value && value !== "";
                 // only validate required fields
                 if ((!value || value === "")) {
                     rowError[input.name] = `${input.placeholder} is required`;
@@ -82,7 +84,7 @@ const VendorPlantDetails = ({
 
         setErrors(newErrors);
 
-        return newErrors.some(row => Object.keys(row).length > 0);
+        return isRowValid;
     };
 
     const onFieldChange = ({ event, rowIndex, input }) => {
@@ -125,8 +127,7 @@ const VendorPlantDetails = ({
 
     const nextStepHandler = () => {
         const hasError = validateRows();
-        if (hasError) return;
-        nextStep();
+        return hasError;
     }
 
     const addPlantRow = () => {
@@ -139,24 +140,14 @@ const VendorPlantDetails = ({
                 sx={{
                     display: 'flex',
                     justifyContent: 'space-between',
-                    mt: 1, mb: 4
+                    mb: 2,
+                    mt: 1
                 }}
             >
-                <Button className="outlinedCustomBtn" size='small' onClick={() => addPlantRow()}>
+                <Button className="outlinedCustomBtn" sx={{ width: { xs: '100%', sm: 'auto' }, }} size='small' onClick={() => addPlantRow()}>
                     Add plant
                 </Button>
             </Box>
-            <Paper
-                elevation={1}
-                sx={{
-                    border: "1px solid",
-                    borderColor: "divider",
-                    borderRadius: 3,
-                    p: 2,
-                    maxHeight: 300,
-                    overflowY: "auto",
-                }}
-            >
                 <Box sx={{}}>
                     {
                         vendorPlantDetailRows?.map((_, rowIndex) => {
@@ -223,10 +214,6 @@ const VendorPlantDetails = ({
                         })
                     }
                 </Box>
-            </Paper>
-            <Box sx={{ mt: 4 }}>
-                <StepperButton steps={steps} index={index} handleBack={prevStep} handleNext={nextStepHandler} />
-            </Box>
         </>
     )
 }

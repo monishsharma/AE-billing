@@ -6,14 +6,7 @@ const AddVendorV2 = ({}) => {
 
 
     return (
-        <div>
-            <div className="mt-4">
-                <h2 className="fw-bold">Add Customer</h2>
-                <div className="mt-4">
                     <AddVendorStepper />
-                </div>
-            </div>
-        </div>
     )
 }
 

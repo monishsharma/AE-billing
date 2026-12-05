@@ -5,11 +5,17 @@ import StepperButton from '../../steps/stepper-button';
 import { VENDOR_STEPS } from '../../../constants/app-constant';
 
 const VendorDetails = ({
-    steps,
     saveData,
     vendorForm,
     nextStep,
+    registerValidation
 }) => {
+
+    React.useEffect(() => {
+        registerValidation(onClick);
+        return () => registerValidation(null);
+    }, [registerValidation]);
+
 
     const [errors, setErrors] = useState(INPUTS.reduce((acc, input) => {
         if (!NO_VALIDATON_INPUTS.includes(input.name)) {
@@ -49,27 +55,14 @@ const VendorDetails = ({
             }
         );
         const isValid = Object.values(newErrors).every(e => !e);
-        if (isValid) {
-            nextStep();
-        } else {
         setErrors(newErrors);
 
-        }
+        return isValid;
     }
 
     return (
         <>
 
-            <Paper elevation={1}
-                 sx={{
-                    border: "1px solid",
-                    borderColor: "divider",
-                    borderRadius: 3,
-                    p: 2 ,
-                    maxHeight: 300,
-                    overflowY: "auto",
-                }}
-            >
                 <Grid container spacing={2} mt={2}>
                 {
                     INPUTS.map((input, index) => {
@@ -113,10 +106,6 @@ const VendorDetails = ({
                     })
                 }
             </Grid>
-            </Paper>
-            <Box sx={{ mt: 4 }}>
-                <StepperButton  steps={steps} handleNext={onClick} />
-            </Box>
         </>
     )
 }
