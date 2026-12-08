@@ -64,7 +64,7 @@ ul {
   position: relative;
   padding: 0px 30px;
   overflow: auto;
-  height: calc(95vh - 50px);
+  height: calc(95vh - 55px);
 }
 
 /* ===================== Main ===================== */

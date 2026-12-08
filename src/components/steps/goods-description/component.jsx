@@ -788,9 +788,9 @@ const GoodsDescription = ({
                                             Delete
                                     </Button>
                                     :
-                                    <Box display="flex" justifyContent="space-around" alignItems="center" width="100%" height="100%">
-                                        {items.length <= 9 && <FileCopyIcon onClick={() => copyItem(idx)} sx={{height: "100%", color: "#6c5ce7"}} />}
-                                        {items.length > 1 && <DeleteOutlinedIcon onClick={() => deleteItem(idx)} sx={{height: "100%"}} color="error" />}
+                                    <Box display="flex" justifyContent="space-around" alignItems="center" width="100%" height="100%" mt={-1}>
+                                        {items.length <= 9 && <FileCopyIcon onClick={() => copyItem(idx)} sx={{fontSize: "1.25rem", color: "#6c5ce7"}} />}
+                                        {items.length > 1 && <DeleteOutlinedIcon onClick={() => deleteItem(idx)} sx={{fontSize: "1.25rem"}} color="error" />}
                                     </Box>
                                 }
 

@@ -1,5 +1,6 @@
 import React from "react";
 import styles from "./style.module.css";
+import { Box } from "@mui/material";
 
 const Items = ({children, columns, style = {}, gridRepeat = "repeat(18, 1fr)"}) => {
     return (
@@ -12,9 +13,9 @@ const Items = ({children, columns, style = {}, gridRepeat = "repeat(18, 1fr)"}) 
                         ))
                     }
                 </div>
-                <div>
+                <Box mt={2}>
                     {children}
-                </div>
+                </Box>
             </div>
         </>
     )
