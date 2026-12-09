@@ -3,7 +3,7 @@ import React from 'react';
 
 const CustomTooltip = ({
     title,
-    text
+    text = ""
 }) => {
     return (
         <Tooltip

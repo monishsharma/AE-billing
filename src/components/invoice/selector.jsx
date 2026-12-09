@@ -1,6 +1,6 @@
 // columns.js
 import React from "react";
-import { IconButton, Chip, Checkbox, Typography, Button} from "@mui/material";
+import { IconButton, Chip, Checkbox, Typography, Button, Tooltip } from "@mui/material";
 // import FileCopyIcon from "@mui/icons-material/FileCopy";
 import DownloadIcon from "@mui/icons-material/Download";
 // import ReceiptIcon from '@mui/icons-material/Receipt';
@@ -9,6 +9,7 @@ import ContentPasteIcon from '@mui/icons-material/ContentPaste';
 import { CG_URL, COMPANY_TYPE } from "../../constants/app-constant";
 import PDFICON from "../../assets/pdf2.svg";
 import CustomTooltip from "../../shared/components/customTooltip";
+import PictureAsPdfIcon from "@mui/icons-material/PictureAsPdf";
 
 
 export const getColumns = ({ handleDownloadClick, chekboxhandler, value, vendorsList }) => {
@@ -45,56 +46,46 @@ export const getColumns = ({ handleDownloadClick, chekboxhandler, value, vendors
     },
     {
       field: "Bill",
-      renderHeader: () => (
-        <strong>
-          Bill
-        </strong>
-      ),
+      renderHeader: () => <strong>Bill</strong>,
       sortable: false,
       width: 90,
-      renderCell: (params) => {
-        return (
-          (
-            <>
-              <Button
-                color="error"
-                variant="contained"
-                startIcon={<img src={PDFICON} alt="PDF" style={{ width: 16, fill: "white" }} />}
-                // className="customBtn"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  handleDownloadClick(e, params.row);
-                }}
-                size="small"
-              >
-                PDF
-              </Button>
-              {/* <IconButton
-              color="primary"
-              onClick={(e) => {
-                e.stopPropagation();
-                handleDownload(e, params.row);
-              }}
-              size="small"
-            >
-              <FileCopyIcon />
-            </IconButton>
-            <IconButton
-              color="primary"
-              onClick={(e) => {
-                e.stopPropagation();
-                handleDownload(e, params.row, true
+      renderCell: (params) => (
+        <Button
+          variant="outlined"
+          size="small"
+          startIcon={
+            <PictureAsPdfIcon />
+          }
+          onClick={(e) => {
+            e.stopPropagation();
+            handleDownloadClick(e, params.row);
+          }}
+          sx={{
+            textTransform: "none",
+            fontSize: "12px",
+            minWidth: 76,
+            px: 1,
+            py: 0.5,
+            borderRadius: "7px",
+            borderColor: "#e0e0e0",
+            color: "#333",
+            backgroundColor: "#fff",
+            "& .MuiButton-startIcon": {
+              mr: 0.6,
+            },
+            "&:hover": {
+              borderColor: "#d32f2f",
+              backgroundColor: "rgba(211,47,47,0.04)",
+              "& .MuiSvgIcon-root": {
+                color: "#d32f2f",
+              },
+            },
 
-                );
-              }}
-              size="small"
-            >
-              <ReceiptIcon />
-            </IconButton> */}
-            </>
-          )
-        )
-      },
+          }}
+        >
+          PDF
+        </Button>
+      ),
     },
     ...(isCompanyAshok ? [
       {
@@ -106,26 +97,18 @@ export const getColumns = ({ handleDownloadClick, chekboxhandler, value, vendors
         width: 60,
         renderCell: (params) => {
           const asnNumber = params?.row?.shippingDetail.asn || "";
+          const text = <IconButton sx={{ color: "#6c5ce7" }} aria-label="add an alarm" onClick={(e) => {
+            e.stopPropagation();
+            window.open(`${CG_URL}${asnNumber}`, '_blank')
+          }}>
+            <DownloadIcon />
+
+          </IconButton>;
           return (
             asnNumber &&
-            // <Button
-            //   color="secondary"
-            //   variant="contained"
-            // // className="customBtn"
-            //   onClick={(e) => {
-            //     e.stopPropagation();
-            //     window.open(`${CG_URL}${asnNumber}`, '_blank')
-            //   }}
-            //   size="small"
-            // >
-            //   ASN
-            // </Button>
-            <IconButton sx={{ color: "#6c5ce7" }} aria-label="add an alarm" onClick={(e) => {
-              e.stopPropagation();
-              window.open(`${CG_URL}${asnNumber}`, '_blank')
-            }}>
-              <DownloadIcon />
-            </IconButton>
+            <CustomTooltip title="Download ASN Document" text={text} />
+
+
           );
         },
 
@@ -146,6 +129,7 @@ export const getColumns = ({ handleDownloadClick, chekboxhandler, value, vendors
         return (
           <Typography
             variant="body2"
+            fontWeight={500}
             color={moment(params?.row?.invoiceDetail.invoiceDate).isSame(moment(), 'day') ? "#6c5ce7" : "black"}
             sx={{
               height: "100%",
