@@ -14,7 +14,7 @@ const HeroSection = ({
     style = {}
 }) => {
     return (
-        <Box mt={2}>
+        <Box mt={1}>
             <h2 className="fw-bold">{pageTitle}</h2>
             {subtitle && <Typography variant='subtitle2' sx={{ mt: "-5px", ml: 0.2,  color: "#64748B"}} className='fw-regualr'>{subtitle}</Typography>}
             <Box sx={{...style}}>

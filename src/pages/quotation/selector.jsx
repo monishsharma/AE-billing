@@ -15,6 +15,7 @@ import ReceiptIcon from "@mui/icons-material/Receipt";
 import moment from "moment";
 import { CG_URL, COMPANY_TYPE } from "../../constants/app-constant";
 import PDFICON from "../../assets/pdf2.svg";
+import CustomTooltip from "../../shared/components/customTooltip";
 
 export const getColumns = ({ handleDownload, value, makeQuotationCopy, vendorsList }) => {
   const isCompanyAshok = value === COMPANY_TYPE.ASHOK;
@@ -95,31 +96,8 @@ export const getColumns = ({ handleDownload, value, makeQuotationCopy, vendorsLi
           return allText || "-";
         };
         return (
-          <Tooltip
-            title={getTitle()}
-            arrow
-            slots={{
-              transition: Zoom,
-            }}
-            componentsProps={{
-              tooltip: {
-                sx: {
-                  whiteSpace: "pre-line",
-                },
-              },
-            }}
-          >
-            <span
-              style={{
-                whiteSpace: "nowrap",
-                overflow: "hidden",
-                textOverflow: "ellipsis",
-                display: "block",
-              }}
-            >
-              {text}
-            </span>
-          </Tooltip>
+          <CustomTooltip title={getTitle()} text={text} />
+
         );
       },
     },

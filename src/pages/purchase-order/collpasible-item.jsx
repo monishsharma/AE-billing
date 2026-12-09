@@ -51,10 +51,7 @@ const CollapsibleItem = ({
                             <TableRow>
                                 <TableCell align='center'>Sno</TableCell>
                                 <TableCell >Items</TableCell>
-                                {
-                                    isPoForFrame &&
-                                    <TableCell  align='center'>Work Order</TableCell>
-                                }
+                                 <TableCell  align='center'>Work Order</TableCell>
                                 <TableCell align='center'>Rate</TableCell>
                                 <TableCell align='center'>Total Qty</TableCell>
                                 <TableCell align='center'>Dispatched Qty</TableCell>
@@ -77,10 +74,8 @@ const CollapsibleItem = ({
                                             >
                                                 {item.description}
                                             </TableCell>
-                                            {
-                                                isPoForFrame &&
-                                                <TableCell align='center'>{item.workOrder}</TableCell>
-                                            }
+
+                                            <TableCell align='center'>{item?.workOrder || ""}</TableCell>
                                             <TableCell align='center'>
                                                 {
                                                     parseFloat(item.rate || 0).toLocaleString("en-IN", {

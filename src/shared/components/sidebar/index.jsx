@@ -143,7 +143,7 @@ const SideBar = ({
                     className="logout"
                 >
                     <span className="icon"><LogoutOutlinedIcon /></span>
-                    <span className="title">Logout</span>
+                    <span className="title">Sign out</span>
                 </li>
             </Box>
             </Box>
