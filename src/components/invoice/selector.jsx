@@ -258,10 +258,10 @@ export const getColumns = ({ handleDownloadClick, chekboxhandler, value, vendors
         return (
           <div className="status-cell">
             <Chip
-              label={paid ? "Paid" : "Unpaid"}
+              label={paid ? "Paid" : "Pending"}
               size="small"
               variant="outlined"
-              color={paid ? "success" : "error"}
+              color={paid ? "success" : "warning"}
               className="status-chip"
             />
 
