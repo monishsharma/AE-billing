@@ -87,7 +87,7 @@ const CardV2 = ({
                             isLoading ?
                                 <Skeleton
                                     variant="text"
-                                    width={175}
+                                    width={100}
                                     height={31.5}
                                     mt={1}
                                     animation="wave"
