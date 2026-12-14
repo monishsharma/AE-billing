@@ -278,7 +278,7 @@ const PoSelection = ({
                             placeholder="Search by PO number or work order"
                         />
                         {
-                            orderType ===  "Roller" &&
+                            orderType ===  "ROLLER" &&
                             <Box >
                                 <RollerFilter
                                         onClear={onClear}
@@ -306,7 +306,7 @@ const PoSelection = ({
                         >
 
                             {/* TABS */}
-                            <Box px={3}>
+                            <Box px={1}>
                                 <TabList
                                     textColor="black"
                                     onChange={handleChange}
@@ -375,6 +375,11 @@ const PoSelection = ({
                         px={3}
                         py={2}
                         display="flex"
+                        flexDirection={{
+                            xs: "column",
+                            sm: "row"
+                        }}
+                        gap={1}
                         justifyContent="space-between"
                         alignItems="center"
                         borderTop="1px solid #eee"
@@ -383,13 +388,14 @@ const PoSelection = ({
                             Selected: {totalSelected} | Total Dispatch Qty: {totalDispatchQty}
                         </Typography>
 
-                        <Box display="flex" gap={2}>
-                            <Button variant="outlined" onClick={toggleModal} className='outlinedCustomBtn'>
+                        <Box display="flex" gap={2} sx={{width: {xs: "100%", sm: "auto" }}}>
+                            <Button variant="outlined" fullWidth onClick={toggleModal} className='outlinedCustomBtn'>
                                 Cancel
                             </Button>
 
                             <Button
                                 className='customBtn'
+                                fullWidth
                                 variant="contained"
                                 onClick={handleSave}
                                 disabled={!hasValidSelection}

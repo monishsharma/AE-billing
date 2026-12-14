@@ -11,6 +11,7 @@ import {
     gridPaginationModelSelector,
     gridPageCountSelector,
 } from "@mui/x-data-grid";
+import { isMobileDevice } from "../../../helpers/is-mobile-device";
 
 const PaginationToolbar = ({ loading }) => {
     const apiRef = useGridApiContext();
@@ -45,7 +46,7 @@ const PaginationToolbar = ({ loading }) => {
                 alignItems: "center",
                 justifyContent: "space-between",
                 flexDirection: {
-                    xs: "column",
+                    // xs: "column",
                     sm: "row",
                 },
                 gap: 1,
@@ -76,7 +77,9 @@ const PaginationToolbar = ({ loading }) => {
                         variant="body2"
                         color="text.secondary"
                     >
-                        Showing{" "}
+                        {
+                            isMobileDevice() ? "" : "Showing "
+                        }
                         <Box
                             component="span"
                             fontWeight={600}
