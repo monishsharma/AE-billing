@@ -76,7 +76,7 @@ const InvoiceStepper = ({
     completed: [
       Boolean(invoiceDetail?.invoiceNO),
       Boolean(buyerDetail?.materialCode),
-      Boolean(goodsDescription?.po),
+      Boolean(goodsDescription?.po.length),
       Boolean(shippingDetail?.vehicleNo),
     ][index],
   }));
@@ -125,6 +125,35 @@ const InvoiceStepper = ({
   }, [id]);
 
 
+  const getSubtitle = (stepName) => {
+
+          switch (stepName) {
+              case STEPPER_NAME.INVOICE_DETAILS:
+                  return invoiceDetail?.invoiceNO;
+
+              case STEPPER_NAME.BUYER_DETAIL:
+                  return buyerDetail?.customerName || buyerDetail?.customer || "";
+
+              case STEPPER_NAME.GOODS_DESCRIPTION: {
+                  const po = goodsDescription?.poDisplay || goodsDescription?.po;
+                  const totalQty = goodsDescription?.items?.reduce(
+                      (total, item) => total + (parseFloat(item.qty) || 0),
+                      0
+                  );
+
+                  if (po || totalQty) {
+                      return `Po: ${!!  (po.length)? po : "-"}`
+                  }
+
+              }
+
+              case STEPPER_NAME.SHIPMENT_DETAIL:
+                  return shippingDetail?.vehicleNo || "-";
+
+              default:
+                  return "";
+          }
+      };
 
 
 
@@ -139,6 +168,7 @@ const InvoiceStepper = ({
       stepFormDetail={invoiceForm}
       initialStep={invoiceForm?.currentStep || 0}
       isLoading={isLoading}
+      getSubtitle={getSubtitle}
       onStepChange={(step) => {
         setCurrentStepConnect?.({ step });
       }}

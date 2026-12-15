@@ -134,6 +134,7 @@ export const renderContent = ({
                         apiDataKey={apiDataKey}
                         generateCSVConnect={generateCSVConnect}
                         dateValue={dateValue}
+                        reportType={reportType}
                     />
                 </Grid>
             </Grid>

@@ -15,7 +15,7 @@ import {
 import React, { useState } from "react";
 import CheckCircleRoundedIcon from "@mui/icons-material/CheckCircleRounded";
 
-import { GLOBAL_FLEX_STYLING } from "../../constants/app-constant";
+import { DASHBOARD_TAB_TYPE, GLOBAL_FLEX_STYLING } from "../../constants/app-constant";
 import { TABLE_CELL_STYLE, TABLE_STYLE } from "./constant";
 
 import moment from "moment";
@@ -28,6 +28,7 @@ const UnpaidInvoices = ({
   apiDataKey,
   dateValue,
   unpaidInvoices,
+  reportType,
   generateCSVConnect,
 }) => {
   const unpaidInvoicesCount =
@@ -70,7 +71,9 @@ const UnpaidInvoices = ({
 
     generateCSVConnect({
       company,
-      month: dateValue.getMonth() + 1,
+      ...(reportType === DASHBOARD_TAB_TYPE.MONTHLY && {
+        month: dateValue.getMonth() + 1,
+      }),
       year: dateValue.getFullYear(),
       forUnpaid: true,
       unpaidInvoicesList: unpaidInvoices?.[apiDataKey] || [],

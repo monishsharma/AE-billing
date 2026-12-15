@@ -21,7 +21,8 @@ const Stepper = ({
     renderHeader,
     isLoading = false,
     completedCount,
-    renderStep
+    renderStep,
+    getSubtitle
 }) => {
     const [activeStep, setActiveStep] = useState(initialStep);
     const stepValidationRef = useRef(null);
@@ -153,24 +154,39 @@ const Stepper = ({
                                     }}
                                 />
 
-                                <Typography
-                                    sx={{
-                                        mt: 0.5,
-                                        fontSize: { xs: 10, sm: 13 },
-                                        fontWeight: active ? 800 : 400,
-                                        textAlign: "center",
-                                        color: active
-                                            ? "#6c5ce7"
-                                            : completed
-                                                ? "text.secondary"
-                                                : "text.disabled",
-                                        whiteSpace: "nowrap",
-                                        overflow: "hidden",
-                                        textOverflow: "ellipsis",
-                                    }}
-                                >
-                                    {step.label}
-                                </Typography>
+                                {/* <Box display={"flex"} justifyContent={"space-between"}> */}
+                                    <Typography
+                                        sx={{
+                                            mt: 0.5,
+                                            fontSize: { xs: 10, sm: 13 },
+                                            fontWeight: active ? 800 : 400,
+                                            // textAlign: "center",
+                                            color: active
+                                                ? "#6c5ce7"
+                                                : completed
+                                                    ? "text.secondary"
+                                                    : "text.disabled",
+                                            whiteSpace: "nowrap",
+                                            overflow: "hidden",
+                                            textOverflow: "ellipsis",
+                                        }}
+                                    >
+                                        {step.label}
+                                    </Typography>
+                                    <Typography
+                                        sx={{
+                                            mt: 0.5,
+                                            fontSize: { xs: 10, sm: 13 },
+                                            fontWeight: active ? 800 : 400,
+                                            // textAlign: "center",
+                                            color: "text.secondary",
+                                            whiteSpace: "nowrap",
+                                            overflow: "hidden",
+                                            textOverflow: "ellipsis",
+                                        }}
+                                    >
+                                        {getSubtitle(step.id)}
+                                    </Typography>
                             </Box>
                         );
                     })}
