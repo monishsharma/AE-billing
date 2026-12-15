@@ -169,7 +169,7 @@ const PoTable = ({
                   ? (Number(poItem.pendingQty) || 0) + alreadyDispatched
                   : Number(poItem.pendingQty) || 0;
 
-                const dispatchQty = selected?.dispatchQty;
+                const dispatchQty = selected?.dispatchedQty;
 
                 const remainingQty =
                   availableQty - (Number(dispatchQty) || 0);
