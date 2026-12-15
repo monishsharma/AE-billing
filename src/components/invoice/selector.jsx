@@ -48,7 +48,7 @@ export const getColumns = ({ handleDownloadClick, chekboxhandler, value, vendors
       field: "Bill",
       renderHeader: () => <strong>Bill</strong>,
       sortable: false,
-      width: 90,
+      width: 100,
       renderCell: (params) => (
         <Button
           variant="outlined"
