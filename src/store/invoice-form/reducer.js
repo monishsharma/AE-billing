@@ -105,42 +105,39 @@ const resettableValues = (state, data, stepName) => {
 }
 
 
+
 export const getComputedValue = (data, state) => {
+    const freight = data.freight !== undefined
+        ? Number(data.freight) || 0
+        : Number(state[STEPPER_NAME.GOODS_DESCRIPTION].freight) || 0;
+
     if (data.items) {
-
-        const computedValue = data.items.map((item) => ({
+        const computedItems = data.items.map(item => ({
             ...item,
-            value: (parseFloat(item.qty || 0) * parseFloat(item.rate || 0)).toFixed(2)
-        }))
-        return {items: computedValue, ...generateSummary(computedValue, state)}
-
-    }
-    if (data.freight !== undefined && data.freight !== null) {
-        const freightValue = parseFloat(data.freight) || 0;
-        const {
-            [STEPPER_NAME.GOODS_DESCRIPTION]: {
-                items
-            }
-        } = state;
-        const totalItemsValue = items.reduce((total, item) => total + (parseFloat(item.value) || 0), 0);
-        const totalTaxValue = parseFloat(totalItemsValue) + parseFloat(freightValue);
-        const sgstAmount = (totalTaxValue * 9) / 100;
-        const rawTotal = Number((totalTaxValue + sgstAmount + sgstAmount).toFixed(2));
-        const roundOff = addPAckagingcharge(rawTotal);
-        const billAmount = Math.round((rawTotal + roundOff) * 100) / 100;
+            value: (
+                (parseFloat(item.qty) || 0) *
+                (parseFloat(item.rate) || 0)
+            ).toFixed(2)
+        }));
 
         return {
-            freight: freightValue,
-            taxableValue: totalTaxValue.toFixed(2),
-            Total: billAmount.toFixed(2),
-            SGST: sgstAmount.toFixed(2),
-            CGST: sgstAmount.toFixed(2),
-            roundOff: roundOff.toFixed(2)
-
-        }
+            items: computedItems,
+            freight,
+            ...generateSummary(computedItems, freight)
+        };
     }
+
+    if (data.freight !== undefined && data.freight !== null) {
+        const items = state[STEPPER_NAME.GOODS_DESCRIPTION].items;
+
+        return {
+            freight,
+            ...generateSummary(items, freight)
+        };
+    }
+
     return data;
-}
+};
 
 
 
