@@ -61,7 +61,7 @@ export const columns = ({ isCompanyAshok, isEditMode, getStatus }) => [
       return (
       <Checkbox
         checked={!!selected}
-        disabled={config.label === "Completed"}
+        disabled={status === "Completed" && !selected}
         onChange={() =>
           handleSelectItem({
             ...poItem,
