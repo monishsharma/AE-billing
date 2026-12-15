@@ -22,7 +22,7 @@
   position: relative;
   border-radius: 0px;
   column-gap: 0.5rem;
-  grid-template-columns: repeat(18, 1fr);
+  grid-template-columns: repeat(17, 1fr);
   padding: 0.5rem;
 }
 

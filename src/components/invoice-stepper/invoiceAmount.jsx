@@ -29,7 +29,7 @@ const InvoiceAmount = ({
                 })}`}
             </Typography>
             <Typography variant="caption" color="#6c5ce7" sx={{cursor: "pointer"}} onClick={() => setSummaryOpen(true)} fontWeight={600} >
-                View Detailed Breakup
+                View Charges & Add Freight
             </Typography>
         </Box>
     </>

@@ -91,7 +91,7 @@ const Summary = ({
                 }
             }}
         >
-            <DialogContent sx={{ p: {xs: 2, sm: 3} }}>
+            <DialogContent sx={{ p: {xs: 2, sm: 2} }}>
 
                 {/* Header */}
                 <Typography fontSize={20} fontWeight={700}>

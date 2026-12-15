@@ -36,21 +36,39 @@ export const INITIAL_STATE = {
     currentStep: 0
 };
 
-const generateSummary = (items, state) => {
-    const freight = state[STEPPER_NAME.GOODS_DESCRIPTION].freight;
-    const totalValue = items.reduce((total, item) => total + (parseFloat(item.value) || 0), 0);
-    const sgstAmount = ((totalValue + freight) * 9 ) / 100;
-    const rawTotal = totalValue + sgstAmount + sgstAmount + freight;
+
+const generateSummary = (items, freight = 0) => {
+    const totalValue = items.reduce(
+        (total, item) => total + (Number(item.value) || 0),
+        0
+    );
+
+    const freightValue = Number(freight) || 0;
+
+    const taxableValue = totalValue + freightValue;
+
+    const sgstAmount = Number((taxableValue * 0.09).toFixed(2));
+    const cgstAmount = Number((taxableValue * 0.09).toFixed(2));
+
+    const rawTotal = Number(
+        (taxableValue + sgstAmount + cgstAmount).toFixed(2)
+    );
+
     const roundOff = addPAckagingcharge(rawTotal);
-    const billAmount = Math.round((rawTotal + roundOff) * 100) / 100;
+
+    const billAmount = Number(
+        (rawTotal + roundOff).toFixed(2)
+    );
+
     return {
-        taxableValue: (totalValue + freight).toFixed(2),
+        taxableValue: taxableValue.toFixed(2),
         Total: billAmount.toFixed(2),
         SGST: sgstAmount.toFixed(2),
-        CGST: sgstAmount.toFixed(2),
-        roundOff: roundOff.toFixed(2)
+        CGST: cgstAmount.toFixed(2),
+        roundOff: Number(roundOff).toFixed(2)
     };
-}
+};
+
 
 const resettableValues = (state, data, stepName) => {
     const initialState = state[stepName];
