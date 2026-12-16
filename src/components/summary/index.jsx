@@ -136,23 +136,23 @@ const Summary = ({
 
                 <SummaryRow
                     label="Taxable amount"
-                    value={formatAmount(taxableValue)}
+                    value={`₹ ${taxableValue}`}
                 />
 
                 {isInterState ? (
                     <SummaryRow
                         label="IGST (18%)"
-                        value={formatAmount(tax1 + tax2)}
+                        value={`₹ ${(tax1 + tax2)}`}
                     />
                 ) : (
                     <>
                         <SummaryRow
                             label="CGST (9%)"
-                            value={formatAmount(CGST)}
+                            value={`₹ ${CGST}`}
                         />
                         <SummaryRow
                             label="SGST (9%)"
-                            value={formatAmount(SGST)}
+                            value={`₹ ${SGST}`}
                         />
                     </>
                 )}
@@ -164,7 +164,7 @@ const Summary = ({
                     alignItems="center"
                     justifyContent="space-between"
                 >
-                    <Typography fontSize={14} color="text.secondary">
+                    <Typography fontSize={14} color="text.primary">
                         Freight
                     </Typography>
 

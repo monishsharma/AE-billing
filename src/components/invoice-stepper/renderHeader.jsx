@@ -9,22 +9,11 @@ const RenderHeader = ({
     saveDataConnect
 }) => {
 
-    const { invoiceDetail, buyerDetail, goodsDescription, shippingDetail } = invoiceForm || {};
+    const { goodsDescription } = invoiceForm || {};
 
     const getSubtitle = (stepName) => {
 
         switch (stepName) {
-            case STEPPER_NAME.INVOICE_DETAILS:
-                return [
-                    invoiceDetail?.company,
-                    invoiceDetail?.invoiceNO,
-                ]
-                    .filter(Boolean)
-                    .join(" - ");
-
-            case STEPPER_NAME.BUYER_DETAIL:
-                return buyerDetail?.customerName || buyerDetail?.customer || "";
-
             case STEPPER_NAME.GOODS_DESCRIPTION: {
                 const po = goodsDescription?.poDisplay || goodsDescription?.po;
                 const totalQty = goodsDescription?.items?.reduce(
@@ -51,9 +40,6 @@ const RenderHeader = ({
 
             }
 
-            case STEPPER_NAME.SHIPMENT_DETAIL:
-                return shippingDetail?.vehicleNo || "";
-
             default:
                 return "";
         }
@@ -62,7 +48,7 @@ const RenderHeader = ({
     return (
         <Box
             gap={2}
-            mb={currentStep.id === STEPPER_NAME.GOODS_DESCRIPTION ? 0 : 4}
+            mb={currentStep.id === STEPPER_NAME.GOODS_DESCRIPTION ? 0 : 2}
         >
             <Box display="flex" justifyContent="space-between">
                 <Box>
