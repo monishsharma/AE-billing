@@ -112,6 +112,17 @@ ul {
 .outlinedCustomBtn:hover {
   box-shadow: 1px 1px 1px 1px rgba(0, 0, 0, 1);
 }
+.customBtn.Mui-disabled {
+  background-color: #e0e0e0 !important;
+  color: #9e9e9e !important;
+  box-shadow: none !important;
+}
+
+.outlinedCustomBtn.Mui-disabled {
+  background-color: transparent !important;
+  color: #9e9e9e !important;
+  border-color: #e0e0e0 !important;
+}
 /* .customBtn:hover {
   box-shadow: 1px 1px 1px 1px rgb(0, 0, 0, 1);
 } */

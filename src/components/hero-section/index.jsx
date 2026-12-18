@@ -24,7 +24,7 @@ const HeroSection = ({
                             sx={{
                                 width: {
                                     xs: '100%',
-                                    md: 'auto'
+                                    sm: 'auto'
                                 },
                                 mt: {
                                     xs: 1

@@ -1,508 +1,479 @@
-import * as React from "react";
-import { styled } from "@mui/material/styles";
-import Box from "@mui/material/Box";
-import Grid from "@mui/material/Grid";
+import React, { useEffect, useState } from "react";
 import {
+  Box,
   Button,
   Card,
-  Chip,
-  LinearProgress,
-  Paper,
-  Stack,
-  Tab,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableRow,
   Typography,
+  TextField,
+  InputAdornment,
+  Tab,
+  Tabs
 } from "@mui/material";
-import CloudUploadIcon from "@mui/icons-material/CloudUpload";
-import Accordion from "@mui/material/Accordion";
-import AccordionSummary from "@mui/material/AccordionSummary";
-import AccordionDetails from "@mui/material/AccordionDetails";
-import ArrowDropDownIcon from "@mui/icons-material/ArrowDropDown";
+import {
+  PAYMENT_TABS,
+  PAYMENT_TAB_LABELS,
+  getSummaryCards,
+  formatAmount,
+  UPLOAD_HISTORY_GRID_STYLES
+} from "./constant";
+import AddIcon from "@mui/icons-material/Add";
+import SearchIcon from "@mui/icons-material/Search";
+import FileUploadOutlinedIcon from "@mui/icons-material/FileUploadOutlined";
+import CardV2 from "../../components/card-v2";
+import CompanyTabs from "../../components/company-tabs";
+import DatePicker from "../../shared/components/date-picker/custom-input";
 import { COMPANY_TYPE } from "../../constants/app-constant";
-import TabContext from "@mui/lab/TabContext";
-import TabList from "@mui/lab/TabList";
-import TabPanel from "@mui/lab/TabPanel";
-import moment from "moment";
-import DatePicker from "react-datepicker";
-import PageLoader from "../../components/page-loader";
+import { useNavigate, useParams } from "react-router-dom";
+import HeroSection from "../../components/hero-section";
+import { DataGrid } from "@mui/x-data-grid";
+import { getColumns } from "./column.jsx";
+import PaymentDetailsModal from "./components/PaymentDetailsModal";
+import PaymentStatusDialog from "./components/PaymentStatusDialog";
+import { Snackbar, Alert } from "@mui/material";
+import PaymentUploadDialog from "./components/PaymentUploadDialog";
+import UploadHistory from "./components/uploadHistory";
+import FYSelect from "../../components/FY-Select"
 
-import AccessDenied from "../../components/access-denied";
-
-
-const VisuallyHiddenInput = styled("input")({
-  height: 1,
-  width: 1,
-});
-
-
-export default function Payment({
-  auth,
-  getReportConnect,
+const Payments = ({
+  config,
+  payments,
+  getPaymentConnect,
   uploadPaymentFileConnect,
-  getPaymentInfoConnect
- }) {
+  updatePaymentStatusConnect,
+  deletePaymentEntryConnect,
+  getUploadHistoryConnect,
+  getImportDetailsConnect
+}) => {
 
+  const navigate = useNavigate();
+  const { company } = useParams();
 
-  // let totalPaidAmount = 0;
-  const [value, setValue] = React.useState(COMPANY_TYPE.ASHOK);
-  const [response, setResponse] = React.useState(null);
-  const [isLoading, setIsLoading] = React.useState(false);
-  const [dateValue, setDateValue] = React.useState(new Date());
-  const [accordionOpen, setAccordionOpen] = React.useState(true);
-  const [tabValue, setTabValue] = React.useState("summary_0"); // keep tab state per accordion
-  // const [totalSales, setTotalSales] = React.useState(0);
+  const { vendorsList } = config || {};
+  const { summary, isLoading, payments: paymentsData, isSubmitting, uploadHistory } = payments;
 
-  const {user: {isAdmin} = {}} = auth || {};
+  const [paymentAction, setPaymentAction] = useState(null);
 
-  const handleDateChange = (selectedDate) => {
-    setDateValue(selectedDate);
-  };
+  const [notification, setNotification] = useState({
+    open: false,
+    message: "",
+    severity: "success"
+  });
 
-  const fetchPaymentDetail = React.useCallback(async () => {
-    setIsLoading(true);
-    try {
-      // fetch payment info
-      const payments = await getPaymentInfoConnect({
-        month: dateValue.getMonth() + 1,
-        year: dateValue.getFullYear(),
-      });
-      // const report = await getReportConnect({
-      //   company: "ASHOK",
-      //   month: dateValue.getMonth() + 1,
-      //   year: dateValue.getFullYear(),
-      // });
-      setResponse(payments || []);
-      // setTotalSales(report?.totalInvoiceAmount || 0);
+  const [isRemoving, setIsRemoving] = useState(false);
+  const [financialYear, setFinancialYear] = useState(() => {
+    const now = new Date();
 
-      // fetch report (await) for total amount
+    return now.getMonth() >= 3
+      ? now.getFullYear()
+      : now.getFullYear() - 1;
+  });
 
-    } catch (err) {
-      console.error("Fetch failed:", err);
-      setResponse([]);
-    } finally {
-      setIsLoading(false);
+  const isPaymentSubmitting = isSubmitting || isRemoving;
+  const [dateValue, setDateValue] = useState(new Date());
+  const [uploadDialogOpen, setUploadDialogOpen] = useState(false);
+  const [selectedPayment, setSelectedPayment] = useState(null);
+  const [activeTab, setActiveTab] = useState(PAYMENT_TABS.ALL);
+  const [search, setSearch] = useState("");
+
+  const isCompanyAshok = company === COMPANY_TYPE.ASHOK;
+  const summaryCards = getSummaryCards(isCompanyAshok, summary);
+
+  useEffect(() => {
+    if (!company || activeTab === "UPLOAD_HISTORY") return;
+
+    const params = { company };
+
+    if (activeTab === "PDC") {
+      if (isCompanyAshok) return;
+
+      params.status = "PDC_RECEIVED";
     }
-  }, [dateValue, getPaymentInfoConnect]);
 
-      React.useEffect(() => {
-        fetchPaymentDetail()
-    }, [dateValue]);
+    if (dateValue) {
+      params.month = dateValue.getMonth() + 1;
+      params.year = dateValue.getFullYear();
+    }
 
-  const handleTabChange = (event, newValue) => {
-    setTabValue(newValue);
+    getPaymentConnect(params)
+      .catch((err) => { console.log(err) });
+
+  }, [company, dateValue, activeTab]);
+
+
+  const handlePaymentStatusChange = (payment, status) => {
+    setPaymentAction({ payment, status });
   };
 
+  const handleConfirmPaymentStatus = async () => {
+    if (!paymentAction || isPaymentSubmitting) return;
 
-  const getPaidCount = () => {
-    if (tabValue.includes("summary")) return;
-    const index = parseInt(tabValue.split("_")[1], 10);
-    return response[index]?.updates.length || 0
-  }
-  const upload = (e) => {
-    const file = e.target.files[0];
+    const { payment, status } = paymentAction;
 
-    if (!file) {
-      alert("Please select an Excel file first");
+    try {
+      let response;
+
+      if (status === "REMOVE") {
+        setIsRemoving(true);
+
+        response = await deletePaymentEntryConnect(
+          payment.invoices[0].invoiceId,
+          "PDC_RECEIVED"
+        );
+      } else {
+        response = await updatePaymentStatusConnect({
+          paymentId: payment._id,
+          status
+        });
+      }
+
+      setPaymentAction(null);
+
+      setNotification({
+        open: true,
+        message: response.message,
+        severity: "success"
+      });
+
+      const params = { company };
+
+      if (activeTab === "PDC") {
+        params.status = "PDC_RECEIVED";
+      }
+
+      if (dateValue) {
+        params.month = dateValue.getMonth() + 1;
+        params.year = dateValue.getFullYear();
+      }
+
+      try {
+        await getPaymentConnect(params);
+      } catch (error) {
+        setNotification({
+          open: true,
+          message: "Payment updated, but listing refresh failed.",
+          severity: "warning"
+        });
+      }
+
+    } catch (error) {
+      setNotification({
+        open: true,
+        message: error.error || error.message || "Something went wrong",
+        severity: "error"
+      });
+    } finally {
+      setIsRemoving(false);
+    }
+  };
+
+  const handleRemovePayment = (payment) => {
+    setPaymentAction({
+      payment,
+      status: "REMOVE"
+    });
+  };
+
+  const columns = React.useMemo(
+    () => getColumns({
+      isCompanyAshok,
+      vendorsList,
+      handlePaymentStatusChange,
+      isSubmitting: isPaymentSubmitting,
+      handleViewPayment: setSelectedPayment,
+      handleRemovePayment
+    }),
+    [isCompanyAshok, vendorsList]
+  );
+
+
+
+  const handleChange = (event, newValue) => {
+    setSearch("");
+    setActiveTab("ALL");
+    navigate(`/payment/${newValue}`);
+  };
+
+  const handleDateChange = (date) => {
+    setDateValue(date);
+  };
+
+  const handleUploadSuccess = async () => {
+    if (activeTab === "UPLOAD_HISTORY") {
+      setActiveTab("ALL");
       return;
     }
-    const reader = new FileReader();
 
-    reader.onload = async (e) => {
-      try {
-        setIsLoading(true);
+    const params = { company };
 
-        const base64File = e.target.result.split(",")[1];
+    if (dateValue) {
+      params.month = dateValue.getMonth() + 1;
+      params.year = dateValue.getFullYear();
+    }
 
-        const payload = {
-          file: base64File,
-          date: new Date(),
-          fileName: file.name,
-        };
-
-        await uploadPaymentFileConnect(payload);
-        await fetchPaymentDetail();
-
-      } catch (error) {
-        console.error("❌ Upload failed:", error);
-      } finally {
-        setIsLoading(false);
-      }
-    };
-
-    reader.readAsDataURL(file); // convert to base64
+    await getPaymentConnect(params);
   };
 
-  const LinearProgressWithLabel =(props) => {
-  return (
-    <Box sx={{ display: 'flex', alignItems: 'center' }}>
-      <Box sx={{ width: '100%', mr: 1 }}>
-        <LinearProgress variant="determinate" {...props} />
+
+  const renderPayments = () => (
+    <Box sx={{ py: 2 }}>
+
+      {/* Summary Cards */}
+      <Box
+        sx={{
+          display: "grid",
+          gridTemplateColumns: {
+            xs: "repeat(1, minmax(0, 1fr))",
+            sm: "repeat(2, minmax(0, 1fr))",
+            lg: `repeat(${summaryCards.length}, minmax(0, 1fr))`
+          },
+          gap: 2,
+          mb: 3
+        }}
+      >
+        {summaryCards.map((card, index) => (
+          <CardV2
+            key={card.label}
+            index={index}
+            title={card.label}
+            value={Number(card.amount || 0).toLocaleString("en-IN", {
+              maximumFractionDigits: 2
+            })}
+            bgColor={card.bgColor}
+            isLoading={isLoading}
+            cardIcon={card.icon}
+            iconColor={card.iconColor}
+            cardIconBgColor={card.iconBGColor}
+            spanText={card.spanText}
+            showGrowth={false}
+            showCurrency={true}
+          />
+        ))}
       </Box>
-      <Box sx={{ minWidth: 35 }}>
-        <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-          {`${Math.round(props.value)}%`}
-        </Typography>
-      </Box>
-    </Box>
-  );
-}
 
-  const ExampleCustomInput = React.forwardRef(
-    ({ value, onClick, className = "customBtn", size }, ref) => (
-      <div className="d-grid ">
-        <Button
-          onClick={onClick}
-          variant="contained"
-          size={size}
-          ref={ref}
-          className={className}
-        >
-          {value}
-        </Button>
-      </div>
-    )
-  );
+      {/* Payment Tabs */}
+      <Tabs
+        value={activeTab}
+        onChange={(_, value) => setActiveTab(value)}
+        sx={{
+          borderBottom: 1,
+          borderColor: "divider",
+          mb: 2,
+          minHeight: 42,
+          "& .MuiTab-root": {
+            textTransform: "none",
+            minHeight: 42,
+            fontWeight: 500
+          }
+        }}
+      >
+        <Tab label="All Payments" value="ALL" />
 
-  if (!isAdmin) {
-    return <AccessDenied />
-  }
+        {isCompanyAshok ? (
+          <Tab
+            label="Upload History"
+            value="UPLOAD_HISTORY"
+          />
+        ) : (
+          <Tab
+            label="PDC Cheques"
+            value="PDC"
+          />
+        )}
+      </Tabs>
 
-  if (isLoading) return <PageLoader />;
-
-  return (
-    <Box sx={{ flexGrow: 1 }}>
-      <div className={`mt-3`}>
-        <h2 className="fw-bold">Payment</h2>
-      </div>
-      <TabContext value={value}>
-        {/* <Box sx={{ borderBottom: 1, borderColor: "divider" }}>
-          <TabList
-            onChange={handleChange}
-            aria-label="dashboard tabs"
-            textColor="black"
-            sx={{
-              "& .MuiTabs-indicator": {
-                backgroundColor: "#000", // set your custom color
-              },
-            }}
-          >
-            <Tab label="Ashok" value={COMPANY_TYPE.ASHOK} />
-          </TabList>
-        </Box> */}
-        {/* <TabPanel
+      {/* Filters and Actions */}
+      <Box
+        sx={{
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          flexWrap: "wrap",
+          gap: 2,
+          mb: 2
+        }}
+      >
+        <TextField
+          size="small"
+          placeholder={activeTab === "UPLOAD_HISTORY"
+            ? "Search files..."
+            : "Search payments..."}
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
           sx={{
-            p: {
-              xs: 0,
-              sm: 2,
-              md: 0,
-            },
-            mt: 2,
+            width: {
+              xs: "100%",
+              sm: 280
+            }
           }}
-          value={COMPANY_TYPE.ASHOK}
-        > */}
+          InputProps={{
+            startAdornment: (
+              <InputAdornment position="start">
+                <SearchIcon fontSize="small" />
+              </InputAdornment>
+            )
+          }}
+        />
 
-            <Grid container spacing={4} marginTop={2}>
-              <Grid item size={{ xs: 12, md: 12 }}>
-                <Box sx={{ height: "auto", overflowY: "auto" }}>
-                  <Box
-                    sx={{
-                      display: "flex",
-                      justifyContent: "space-between",
-                      flexDirection: {
-                        xs: "column",
-                        sm: "row",
-                      },
-                      width: {
-                        xs: "100%",
-                      },
-                      alignItems: {
-                        xs: "flex-start",
-                        sm: "center",
-                      },
-                      marginBottom: 2,
-                    }}
-                  >
-                    <Box>
-                      <Typography variant="h6">Payment Details</Typography>
-                    </Box>
-                    <Box
-                      sx={{
-                        display: "flex",
-                        justifyContent: "space-between",
-                        flexDirection: {
-                          xs: "column",
-                          sm: "row",
-                        },
-                        width: {
-                          xs: "100%",
-                          sm: "auto",
-                        },
-                        mt: {
-                          xs: 2,
-                          sm: 0,
-                        },
-                        alignItems: "center",
-                        gap: 1,
-                      }}
-                    >
-                      <Box
-                        sx={{
-                          width: {
-                            xs: "100%",
-                            sm: "auto",
-                          },
-                        }}
-                      >
-                        <Button
-                          component="label"
-                          role={undefined}
-                          className="customBtn w-100"
-                          size="small"
-                          tabIndex={-1}
-                          startIcon={<CloudUploadIcon />}
-                        >
-                          Upload
-                          <VisuallyHiddenInput
-                            type="file"
-                            onChange={(event) => upload(event)}
-                            accept=".xls,.xlsx"
-                          />
-                        </Button>
-                      </Box>
-                      <Box
-                        sx={{
-                          width: {
-                            xs: "100%",
-                          },
-                        }}
-                      >
-                        <DatePicker
-                          selected={dateValue}
-                          wrapperClassName="w-100"
-                          showMonthYearPicker
-                          withPortal
-                          onChange={handleDateChange}
-                          dateFormat="MMMM, YYYY"
-                          customInput={
-                            <ExampleCustomInput
-                              className="customBtn"
-                              size="small"
-                            />
-                          }
-                        />
-                      </Box>
-                    </Box>
-                  </Box>
-                  {
-                    response ?
-                    <Stack spacing={2}>
-                      <Accordion
-                        sx={{ backgroundColor: "black" }}
-                        expanded={accordionOpen}
-                        onChange={() => setAccordionOpen(!accordionOpen)}
-                      >
-                        <AccordionSummary
-                          expandIcon={<ArrowDropDownIcon sx={{ color: "white" }} />}
-                          aria-controls="panel2-content"
-                          id="panel2-header"
-                        >
-                          <Box
-                            sx={{
-                              flexDirection: {
-                                xs: "column",
-                                sm: "row",
-                              },
-                            }}
-                          >
-                            <div>
-                              <Typography
-                                variant="body1"
-                                sx={{ fontWeight: "bold", color: "#ffffff" }}
-                              >
-                                {moment(dateValue).format("MMMM YYYY")}
-                              </Typography>
-                            </div>
-                            {
-                              getPaidCount() &&
-                              <div>
-                                <Typography
-                                  variant="body2"
-                                  sx={{ marginRight: "20px", color: "#ffffff" }}
-                                >
-                                  {" "}
-                                  {getPaidCount()} Payment Processed Successfully
-                                </Typography>
-                              </div>
-                            }
-                          </Box>
-                        </AccordionSummary>
-                        <AccordionDetails
-                          sx={{
-                            backgroundColor: "white",
-                            height: "450px",
-                            overflowY: "auto",
-                            padding: "0 10px",
-                          }}
-                        >
-                          <TabContext value={tabValue}>
-                            <Box sx={{ borderBottom: 1, borderColor: "divider" }}>
-                              <TabList
-                                onChange={handleTabChange}
-                                aria-label="lab API tabs example"
-                              >
-                                <Tab
-                                  label={"Summary"}
-                                  value={`summary_0`}
-                                />
-                                {response.map((item, index) => {
-                                  // totalPaidAmount = item.updates.reduce((acc, curr) => {
-                                  //   return acc + (parseFloat(curr?.paidAmount) || 0);
-                                  // }, 0);
-                                  return (
-                                    <Tab
-                                      label={moment(item.date).format("DD MMM")}
-                                      value={`dates_${index}`}
-                                    />
-                                  );
-                                })}
-                              </TabList>
-                            </Box>
-                            <TabPanel value={0} sx={{ padding: "10px 0" }}>
-                                <Typography variant="h6" sx={{ mb: 2, textAlign: "center" }}>
-                                  Payment Summary
-                                </Typography>
-                            </TabPanel>
-                            {response.map((item, index) => {
-                              // const amoundMarkedPaid = item.updates.reduce((acc, curr) => {
-                              //   return acc + (parseFloat(curr?.paidAmount) || 0);
-                              // }, 0);
-                              return (
-                                <TabPanel
-                                  value={`dates_${index}`}
-                                  key={index}
-                                  sx={{ padding: "10px 0" }}
-                                >
-                                  <Grid container spacing={2}>
-                                    <Grid size={{ xs: 12, md: 12 }}>
-                                      <Box sx={{ height: '350px', boxSizing: 'border-box', overflow: "auto" }}>
-                                        <Table
-                                          stickyHeader
-                                          size="small"
-                                          aria-label="simple table"
-                                        >
-                                          <TableHead>
-                                            <TableRow>
-                                              <TableCell
-                                                sx={{ minWidth: 125 }}
-                                                align="left"
-                                              >
-                                                Invoice No
-                                              </TableCell>
-                                              <TableCell
-                                                sx={{ minWidth: 155 }}
-                                                align="left"
-                                              >
-                                                Invoice Date
-                                              </TableCell>
-                                              <TableCell
-                                                sx={{ minWidth: 125 }}
-                                                align="left"
-                                              >
-                                                Paid Amount
-                                              </TableCell>
-                                              <TableCell
-                                                sx={{ minWidth: 150 }}
-                                                align="left"
-                                              >
-                                                Invoice Amount
-                                              </TableCell>
-                                              <TableCell
-                                                sx={{ minWidth: 100 }}
-                                                align="left"
-                                              >
-                                                Difference
-                                              </TableCell>
-                                              <TableCell
-                                                sx={{ minWidth: 100 }}
-                                                align="left"
-                                              >
-                                                Status
-                                              </TableCell>
-                                            </TableRow>
-                                          </TableHead>
-                                          <TableBody>
-                                            {item.updates.map((update, idx) => {
-                                              return (
-                                              <TableRow key={idx}>
-                                                <TableCell align="left" sx={{
-                                                  color: update.bulkUpload ? "green" : "orange"
-                                                }}>
-                                                  {update.referenceNumber}
-                                                </TableCell>
-                                                <TableCell align="left" >
-                                                  {moment(update.invoiceDate).format("LL")}
-                                                </TableCell>
-                                                <TableCell align="left">
-                                                  {parseFloat(
-                                                    update?.paidAmount || 0
-                                                  ).toLocaleString("en-IN", {
-                                                    minimumFractionDigits: 2,
-                                                    maximumFractionDigits: 2,
-                                                  })}
-                                                </TableCell>
-                                                <TableCell align="left">
-                                                  {parseFloat(
-                                                    update?.invoiceAmount || 0
-                                                  ).toLocaleString("en-IN", {
-                                                    minimumFractionDigits: 2,
-                                                    maximumFractionDigits: 2,
-                                                  })}
-                                                </TableCell>
-                                                <TableCell align="left">
-                                                  {(
-                                                    parseFloat(
-                                                      update?.invoiceAmount || 0
-                                                    ) -
-                                                    parseFloat(update?.paidAmount || 0)
-                                                  ).toLocaleString("en-IN", {
-                                                    minimumFractionDigits: 2,
-                                                    maximumFractionDigits: 2,
-                                                  })}
-                                                </TableCell>
-                                                <TableCell align="left">
-                                                  <Chip
-                                                    size="small"
-                                                    variant="outlined"
-                                                    label={update.bulkUpload ? "Bulk Upload" : "Manual"}
-                                                    color={update.bulkUpload ? "success" : "warning"}
-                                                  />
-                                                </TableCell>
-                                              </TableRow>
-                                            )})}
-                                          </TableBody>
-                                        </Table>
-                                      </Box>
-                                    </Grid>
-                                  </Grid>
-                                </TabPanel>
-                              );
-                            })}
-                          </TabContext>
-                        </AccordionDetails>
-                      </Accordion>
-                    </Stack>
-                    :
-                    <Typography variant="body1">No payment data available.</Typography>
-                  }
-                </Box>
-              </Grid>
-          </Grid>
-        {/* </TabPanel> */}
-      </TabContext>
+        <Box
+          sx={{
+            display: "flex",
+            alignItems: "center",
+            flexWrap: "wrap",
+            gap: 1
+          }}
+        >
+          {activeTab === "ALL" && (
+            <DatePicker
+              selected={dateValue}
+              showMonthYearPicker={true}
+              dateFormat="MMMM, YYYY"
+              onChange={handleDateChange}
+              withPortal={true}
+              customInput={true}
+            />
+          )}
+
+          {isCompanyAshok && (
+            <Button
+              variant="outlined"
+              className="outlinedCustomBtn"
+              startIcon={<FileUploadOutlinedIcon />}
+              onClick={() => setUploadDialogOpen(true)}
+            >
+              Upload Excel
+            </Button>
+          )}
+
+          {activeTab === "UPLOAD_HISTORY" && (
+            <Box sx={{ width: 180, flexShrink: 0 }}>
+              <FYSelect
+                value={financialYear}
+                setValue={setFinancialYear}
+              />
+            </Box>
+          )}
+
+          {
+            activeTab !== "UPLOAD_HISTORY" &&
+            <Button
+              variant="contained"
+              className="customBtn"
+              startIcon={<AddIcon />}
+            >
+              Add Payment
+            </Button>
+          }
+        </Box>
+      </Box>
+      <Box
+        sx={{
+          width: "100%",
+          height: "calc(100dvh - 320px)",
+          minHeight: 450
+        }}
+      >
+        {
+          activeTab === "UPLOAD_HISTORY" ?
+            <UploadHistory
+              financialYear={financialYear}
+              uploadHistory={uploadHistory}
+              isLoading={isLoading}
+              getImportDetailsConnect={getImportDetailsConnect}
+              getUploadHistoryConnect={getUploadHistoryConnect}
+            />
+            :
+            <DataGrid
+              rows={paymentsData || []}
+              columns={columns}
+              getRowId={(row) => row._id}
+              loading={isLoading}
+              disableRowSelectionOnClick
+              rowHeight={48}
+              columnHeaderHeight={45}
+              pageSizeOptions={[10, 25, 50, 100]}
+              slotProps={{
+                loadingOverlay: {
+                  variant: "skeleton",
+                  noRowsVariant: "skeleton"
+                }
+              }}
+              sx={{
+                ...UPLOAD_HISTORY_GRID_STYLES
+              }}
+            />
+        }
+      </Box>
+
+
     </Box>
   );
-}
+
+  return (
+    <div className="mt-2">
+      <HeroSection
+        pageTitle="Payment"
+        showButton={false}
+      />
+      <CompanyTabs
+        value={company}
+        renderContent={renderPayments}
+        onChange={handleChange}
+      />
+      <PaymentDetailsModal
+        open={Boolean(selectedPayment)}
+        payment={selectedPayment}
+        onClose={() => setSelectedPayment(null)}
+      />
+      <PaymentStatusDialog
+        paymentAction={paymentAction}
+        isSubmitting={isPaymentSubmitting}
+        onClose={() => setPaymentAction(null)}
+        onConfirm={handleConfirmPaymentStatus}
+      />
+      {isCompanyAshok && (
+        <PaymentUploadDialog
+          open={uploadDialogOpen}
+          onClose={() => setUploadDialogOpen(false)}
+          onUpload={uploadPaymentFileConnect}
+          onSuccess={handleUploadSuccess}
+        />
+      )}
+
+      <Snackbar
+        open={notification.open}
+        autoHideDuration={3500}
+        anchorOrigin={{
+          vertical: "bottom",
+          horizontal: "right"
+        }}
+        onClose={(_, reason) => {
+          if (reason === "clickaway") return;
+
+          setNotification(prev => ({
+            ...prev,
+            open: false
+          }));
+        }}
+      >
+        <Alert
+          severity={notification.severity}
+          variant="filled"
+          onClose={() => setNotification(prev => ({
+            ...prev,
+            open: false
+          }))}
+          sx={{
+            width: "100%",
+            borderRadius: "10px",
+            alignItems: "center",
+            boxShadow: "0 4px 16px rgba(0,0,0,0.12)"
+          }}
+        >
+          {notification.message}
+        </Alert>
+      </Snackbar>
+    </div>
+  );
+};
+
+export default Payments;

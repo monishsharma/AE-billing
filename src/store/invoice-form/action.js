@@ -1,5 +1,5 @@
 import  Types from './actionTypes';
-import {BillingService} from "../../services"
+import {BillingService, PaymentService} from "../../services"
 import {TransactionService} from "../../services"
 import Swal from 'sweetalert2';
 
@@ -213,10 +213,6 @@ const uploadPaymentFile = (payload) => () => {
         })
         .catch((err) => {
             reject(err);
-            Swal.fire({
-                icon: "error",
-                text: err.error,
-            })
         })
     })
 }
@@ -254,6 +250,26 @@ const recordTransaction = (payload) => () => {
 }
 
 
+const makePaymentEntry= (payload) => () => {
+    return new Promise((resolve, reject) => {
+        PaymentService.makePaymentEntry(payload)
+        .then((res) => {
+            resolve(res.data);
+        })
+        .catch((err) => {
+            reject(err);
+            Swal.fire({
+                icon: "error",
+                text: err.error,
+            })
+        })
+    })
+}
+
+
+
+
+
 
 
 
@@ -267,7 +283,8 @@ export {
     setCurrentStep,
     getPaymentInfo,
     uploadPaymentFile,
-    recordTransaction
+    recordTransaction,
+    makePaymentEntry
 }
 
 

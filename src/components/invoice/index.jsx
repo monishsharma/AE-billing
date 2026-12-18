@@ -1,7 +1,8 @@
 import { connect } from "react-redux";
 import { bindActionCreators } from "redux";
 import Invoice from "./component.jsx";
-import { getInvoiceList, saveApiData, resetReducer, getBillPdf, generateCSV, updateInvoice, searchInvoice, generateGstReport } from "../../store/invoice-form/action.js";
+import { getInvoiceList, saveApiData, resetReducer, getBillPdf, generateCSV, updateInvoice, searchInvoice, generateGstReport, makePaymentEntry } from "../../store/invoice-form/action.js";
+import { deletePaymentEntry } from "../../store/payments/action.js";
 
 const mapStateToProps = ({
     config,
@@ -19,7 +20,9 @@ const mapDispatchToProps = (dispatch) => bindActionCreators({
     generateCSVConnect: generateCSV,
     updateInvoiceConnect:updateInvoice,
     searchInvoiceConnect:searchInvoice,
-    generateGstReportConnect: generateGstReport
+    generateGstReportConnect: generateGstReport,
+    makePaymentEntryConnect: makePaymentEntry,
+    deletePaymentEntryConnect: deletePaymentEntry
 }, dispatch);
 
 export default connect(mapStateToProps, mapDispatchToProps)(Invoice);

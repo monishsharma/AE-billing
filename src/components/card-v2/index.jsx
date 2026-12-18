@@ -16,10 +16,12 @@ const CardV2 = ({
     bgColor,
     growth = {},
     spanText = "",
-    showGrowthIcon
+    showGrowthIcon,
+    showGrowth = true,
+    showCurrency = index !== 3
 }) => {
 
-    const {hasGrow, growthPercentage, color} = growth || {};
+    const { hasGrow, growthPercentage, color } = growth || {};
     const Icon = hasGrow ? ArrowUpwardOutlinedIcon : ArrowDownwardOutlinedIcon;
 
     return (
@@ -30,7 +32,6 @@ const CardV2 = ({
                 border: "1px solid #E2E8F0",
                 borderRadius: "14px",
                 maxHeight: 125,
-                border: "1px solid #E2E8F0",
                 background: bgColor
             }}
         >
@@ -40,7 +41,7 @@ const CardV2 = ({
                     alignItems: "flex-start",
                     gap: 2.5,
                     maxHeight: 170,
-                    minWidth: 250
+                    minWidth: 0
                 }}
             >
                 {/* LEFT ICON */}
@@ -94,7 +95,7 @@ const CardV2 = ({
                                 />
                                 :
 
-                                ` ${index === 3 ? `${value}` : `₹ ${value}`}`
+                                `${showCurrency ? "₹ " : ""}${value}`
                         }
 
                     </Typography>
@@ -117,29 +118,26 @@ const CardV2 = ({
                                     />
                                 </Box>
                                 :
-                                <>
-                                    {
-                                        <>
-                                            {/* {
-                                                showGrowthIcon &&
-                                                <ShimmerIcon
-                                                    color= {color}
-                                                    icon={Icon}
-                                                />
-                                            } */}
-
-                                            <Typography
-                                                sx={{
-                                                    color: color,
-                                                    fontSize: "13px",
-                                                    fontWeight: 700,
-                                                }}
-                                            >
-                                                {`${growthPercentage} %`}
-                                            </Typography>
-                                        </>
-                                    }
-                                </>
+                                showGrowth && (
+                                    isLoading ? (
+                                        <Skeleton
+                                            variant="text"
+                                            width={50}
+                                            height={25}
+                                            animation="wave"
+                                        />
+                                    ) : (
+                                        <Typography
+                                            sx={{
+                                                color,
+                                                fontSize: "13px",
+                                                fontWeight: 700
+                                            }}
+                                        >
+                                            {`${growthPercentage} %`}
+                                        </Typography>
+                                    )
+                                )
                         }
 
                         <Typography

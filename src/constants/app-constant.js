@@ -231,3 +231,27 @@ export const gstinStateCodes = [
     "Feb",
     "Mar",
   ];
+
+  export const PAYMENT_STATUS = Object.freeze({
+    PENDING: "PENDING",
+    PDC_RECEIVED: "PDC_RECEIVED",
+    CLEARED: "CLEARED",
+    BOUNCED: "BOUNCED",
+    CANCELLED: "CANCELLED"
+});
+
+export const PAYMENT_STATUS_COLOR = Object.freeze({
+    PENDING: "default",
+    PDC_RECEIVED: "warning",
+    CLEARED: "success",
+    BOUNCED: "error",
+    CANCELLED: "default"
+});
+
+export const PAYMENT_STATUS_LABEL = Object.freeze({
+    PENDING: "Unpaid",
+    PDC_RECEIVED: "PDC Received",
+    CLEARED: "Paid",
+    BOUNCED: "Bounced",
+    CANCELLED: "Cancelled"
+});

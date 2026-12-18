@@ -6,7 +6,7 @@ import DownloadIcon from "@mui/icons-material/Download";
 // import ReceiptIcon from '@mui/icons-material/Receipt';
 import moment from "moment";
 import ContentPasteIcon from '@mui/icons-material/ContentPaste';
-import { CG_URL, COMPANY_TYPE } from "../../constants/app-constant";
+import { CG_URL, COMPANY_TYPE, PAYMENT_STATUS, PAYMENT_STATUS_COLOR, PAYMENT_STATUS_LABEL } from "../../constants/app-constant";
 import PDFICON from "../../assets/pdf2.svg";
 import CustomTooltip from "../../shared/components/customTooltip";
 import PictureAsPdfIcon from "@mui/icons-material/PictureAsPdf";
@@ -32,6 +32,7 @@ export const getColumns = ({ handleDownloadClick, chekboxhandler, value, vendors
       renderCell: (params) => (
         <Checkbox
           id=""
+          disabled={params.row.paymentStatus === PAYMENT_STATUS.PDC_RECEIVED}
           sx={{
             // color: "#6c5ce7",
             // color: '#pink', // Color when unchecked
@@ -232,42 +233,46 @@ export const getColumns = ({ handleDownloadClick, chekboxhandler, value, vendors
       ),
     },
     {
-      field: "status",
-      minWidth: 120,
-      sortable: false,
-      renderHeader: () => <strong>Status</strong>,
-      renderCell: (params) => {
-        const paid = params.row?.paid;
+  field: "status",
+  minWidth: 140,
+  sortable: false,
+  renderHeader: () => <strong>Status</strong>,
+  renderCell: (params) => {
+    const status = params.row?.paymentStatus ||
+      (params.row?.paid
+        ? PAYMENT_STATUS.CLEARED
+        : PAYMENT_STATUS.PENDING);
 
-        return (
-          <div className="status-cell">
-            <Chip
-              label={paid ? "Paid" : "Pending"}
-              size="small"
-              variant="outlined"
-              color={paid ? "success" : "warning"}
-              className="status-chip"
-            />
+    const label = PAYMENT_STATUS_LABEL[status];
+    const color = PAYMENT_STATUS_COLOR[status];
 
-            <div className="gmail-actions">
-              <Button
-                variant="outlined"
-                startIcon={<ContentPasteIcon />}
-                size="small"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  navigator.clipboard.writeText(
-                    paid ? "Paid" : "Unpaid"
-                  );
-                }}
-              >
-                Copy
-              </Button>
-            </div>
-          </div>
-        );
-      },
-    }
+    return (
+      <div className="status-cell">
+        <Chip
+          label={label}
+          size="small"
+          variant="outlined"
+          color={color}
+          className="status-chip"
+        />
+
+        <div className="gmail-actions">
+          <Button
+            variant="outlined"
+            startIcon={<ContentPasteIcon />}
+            size="small"
+            onClick={(e) => {
+              e.stopPropagation();
+              navigator.clipboard.writeText(label);
+            }}
+          >
+            Copy
+          </Button>
+        </div>
+      </div>
+    );
+  },
+}
 
     // Example action column for marking paid:
   ]

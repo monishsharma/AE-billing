@@ -8,8 +8,13 @@ const formatFY = (startYear) => {
   return `${startYear}-${endYear}`;
 };
 
-const FYSelect = ({ onChange, value, setValue,}) => {
-  const currentFY = value;
+const FYSelect = ({ onChange, value, setValue, }) => {
+  const now = new Date();
+
+  const currentFY =
+    now.getMonth() >= 3
+      ? now.getFullYear()
+      : now.getFullYear() - 1;
 
 
   const fyOptions = useMemo(() => {

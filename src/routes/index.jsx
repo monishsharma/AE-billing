@@ -118,6 +118,11 @@ const routes = [
           },
           {
             path: "payment",
+            element: <Navigate to="/payment/ASHOK" replace />,
+            errorElement: <ErrorPage />,
+          },
+          {
+            path: "payment/:company",
             element: <Payment />,
             errorElement: <ErrorPage />,
           },

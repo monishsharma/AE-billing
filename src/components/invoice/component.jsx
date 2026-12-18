@@ -31,7 +31,9 @@ const Invoice = ({
     resetReducerConnect,
     updateInvoiceConnect,
     searchInvoiceConnect,
-    generateGstReportConnect
+    generateGstReportConnect,
+    makePaymentEntryConnect,
+    deletePaymentEntryConnect
 }) => {
     const { vendorsList } = config || {};
     const navigate = useNavigate();
@@ -265,7 +267,7 @@ const Invoice = ({
 
         setIsLoading(true);
         try {
-            await updateInvoiceConnect(selectedInvoice._id, payload);
+            await makePaymentEntryConnect(payload);
             setRunEffect(!runEffect);
             showToast({
                 type: "success",
@@ -295,14 +297,10 @@ const Invoice = ({
         if (e.target.checked) {
             handleOpenPaymentModal(row);
         } else {
+
             setIsLoading(true);
-            const payload = {
-                ...row,
-                paid: false,
-                paymentAmount: 0,
-            };
             try {
-                await updateInvoiceConnect(row._id, payload);
+                await deletePaymentEntryConnect(row._id);
                 setRunEffect((prev) => !prev);
                 showToast({
                     type: "error",
@@ -316,7 +314,7 @@ const Invoice = ({
                 setIsLoading(false);
             }
         }
-    }, [updateInvoiceConnect, showToast, handleOpenPaymentModal]);
+    }, [deletePaymentEntryConnect, showToast, handleOpenPaymentModal]);
 
     const getDuePayment = (value) => {
         if (value.paymentAmount) {
@@ -656,6 +654,7 @@ const Invoice = ({
                 paymentAmount={paymentAmount}
                 setPaymentAmount={setPaymentAmount}
                 isLoading={isLoading}
+                company={company}
                 handlePaymentSubmit={handlePaymentSubmit}
                 handleClosePaymentModal={handleClosePaymentModal}
             />
