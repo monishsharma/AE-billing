@@ -9,6 +9,7 @@ const UploadHistory = ({
     financialYear,
     uploadHistory = [],
     isLoading,
+     search = "",
     getUploadHistoryConnect,
     getImportDetailsConnect
 }) => {
@@ -20,11 +21,12 @@ const UploadHistory = ({
 
     useEffect(() => {
         getUploadHistoryConnect({
-            financialYear
+            financialYear,
+            search
         }).catch((err) => {
             console.log(err);
         });
-    }, [financialYear, getUploadHistoryConnect]);
+    }, [search, financialYear, getUploadHistoryConnect]);
 
     const handleViewImport = async (row) => {
         setSelectedImport(row);

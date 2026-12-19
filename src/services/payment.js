@@ -28,8 +28,20 @@ export default (api) => {
         });
     };
 
-    const getUploadHistory = (params) => {
-        return api.get("/payment/imports", { params });
+
+
+    const getUploadHistory = ({ financialYear, search } = {}) => {
+        const params = new URLSearchParams();
+
+        if (financialYear) {
+            params.append("financialYear", financialYear);
+        }
+
+        if (search?.trim()) {
+            params.append("search", search.trim());
+        }
+
+        return api.get(`/payment/imports?${params.toString()}`);
     };
 
     const getImportDetails = (importId) => {
@@ -37,8 +49,8 @@ export default (api) => {
     };
 
     const getInvoicePayments = (invoiceId) => {
-    return api.get(`/payment/invoice/${invoiceId}`);
-};
+        return api.get(`/payment/invoice/${invoiceId}`);
+    };
 
     return {
         getPayment,

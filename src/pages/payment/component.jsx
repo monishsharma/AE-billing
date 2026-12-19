@@ -8,6 +8,7 @@ import {
   InputAdornment,
   Tab,
   Tabs,
+  IconButton,
   Autocomplete
 } from "@mui/material";
 import {
@@ -36,6 +37,7 @@ import UploadHistory from "./components/uploadHistory";
 import FYSelect from "../../components/FY-Select";
 import AddPaymentDialog from "./components/AddPaymentDialog";
 import { debounce } from "../../helpers/debounce.js";
+import CloseIcon from "@mui/icons-material/Close";
 
 
 
@@ -102,7 +104,7 @@ const Payments = ({
   );
 
   const handleSearchChange = (event) => {
-    const value = event.target.value;
+    const value = event?.target?.value || "";
 
     setSearch(value);
 
@@ -370,7 +372,19 @@ const Payments = ({
               <InputAdornment position="start">
                 <SearchIcon fontSize="small" />
               </InputAdornment>
-            )
+            ),
+            endAdornment: search ? (
+              <InputAdornment position="end">
+                <IconButton
+                  size="small"
+                  aria-label="Clear search"
+                  onClick={() => handleSearchChange("")}
+                  edge="end"
+                >
+                  <CloseIcon fontSize="small" />
+                </IconButton>
+              </InputAdornment>
+            ) : null
           }}
         />
 
@@ -384,24 +398,24 @@ const Payments = ({
           }}
         >
           {!isCompanyAshok && (
-          <Autocomplete
-            size="small"
-            options={filteredCustomers}
-            value={selectedCustomer}
-            onChange={(_, value) => setSelectedCustomer(value)}
-            getOptionLabel={(option) => option.label || ""}
-            isOptionEqualToValue={(option, value) =>
-              option._id === value._id
-            }
-            renderInput={(params) => (
-              <TextField
-                {...params}
-                placeholder="All Customers"
-              />
-            )}
-            sx={{ width: 230, flexShrink: 0 }}
-          />
-        )}
+            <Autocomplete
+              size="small"
+              options={filteredCustomers}
+              value={selectedCustomer}
+              onChange={(_, value) => setSelectedCustomer(value)}
+              getOptionLabel={(option) => option.label || ""}
+              isOptionEqualToValue={(option, value) =>
+                option._id === value._id
+              }
+              renderInput={(params) => (
+                <TextField
+                  {...params}
+                  placeholder="All Customers"
+                />
+              )}
+              sx={{ width: 230, flexShrink: 0 }}
+            />
+          )}
           {activeTab === "ALL" && (
             <DatePicker
               selected={dateValue}
@@ -459,6 +473,7 @@ const Payments = ({
               financialYear={financialYear}
               uploadHistory={uploadHistory}
               isLoading={isLoading}
+              search={debouncedSearch}
               getImportDetailsConnect={getImportDetailsConnect}
               getUploadHistoryConnect={getUploadHistoryConnect}
             />

@@ -90,6 +90,15 @@ export const getUploadHistoryColumns = ({ handleViewImport }) => [
         align: "center",
         headerAlign: "center",
         renderCell: ({ row }) => (
+            <Box
+                sx={{
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    height: "100%",
+                    width: "100%"
+                }}
+                >
             <Typography
                 fontSize={13}
                 fontWeight={500}
@@ -101,6 +110,7 @@ export const getUploadHistoryColumns = ({ handleViewImport }) => [
             >
                 {row.skippedPaymentsCount ?? 0}
             </Typography>
+            </Box>
         )
     },
     {
