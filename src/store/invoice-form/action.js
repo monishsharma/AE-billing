@@ -91,21 +91,40 @@ export const getBillPdf = (payload, config = {}) => () => {
 }
 
 
-export const getInvoiceList = ({company, id, page, month, year, limit}) => () => {
-    return new Promise((resolve, reject) => {
-        BillingService.getInvoiceList({company, id, page, month, year, limit})
-        .then((res) => {
-            resolve(res.data);
-        })
-        .catch((err) => {
-            reject(err);
+export const getInvoiceList = ({
+    company,
+    id,
+    page,
+    month,
+    year,
+    limit,
+    customerId,
+    branchId,
+    eligibleForPayment
+}) => () => {
+    return BillingService.getInvoiceList({
+        company,
+        id,
+        page,
+        month,
+        year,
+        limit,
+        customerId,
+        branchId,
+        eligibleForPayment
+    })
+    .then((res) => res.data)
+    .catch((err) => {
+        if (!eligibleForPayment) {
             Swal.fire({
                 icon: "error",
                 text: err.error,
-            })
-        })
-    })
-}
+            });
+        }
+
+        throw err;
+    });
+};
 
 export const updateInvoice = (id, payload) => () => {
     return new Promise((resolve, reject) => {
@@ -266,6 +285,21 @@ const makePaymentEntry= (payload) => () => {
     })
 }
 
+const getInvoicePayments= (payload) => () => {
+    return new Promise((resolve, reject) => {
+        PaymentService.getInvoicePayments(payload)
+        .then((res) => {
+            resolve(res.data);
+        })
+        .catch((err) => {
+            reject(err);
+            Swal.fire({
+                icon: "error",
+                text: err.error,
+            })
+        })
+    })
+}
 
 
 
@@ -284,7 +318,8 @@ export {
     getPaymentInfo,
     uploadPaymentFile,
     recordTransaction,
-    makePaymentEntry
+    makePaymentEntry,
+    getInvoicePayments
 }
 
 

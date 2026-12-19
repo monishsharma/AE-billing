@@ -9,41 +9,49 @@ const saveData = (data) => ({
 
 
 
-export const getPayment = ({company, month, year, status}) => (dispatch) => {
+export const getPayment = ({
+    company, month, year, status, search, customerId
+}) => (dispatch) => {
+
     dispatch(
         saveData({
             isLoading: true,
             error: null
         })
     );
-    return new Promise((resolve, reject) => {
-        PaymentService.getPayment({company, month, year, status})
-        .then((res) => {
-            dispatch(
-                saveData({
-                    payments: res.data.payments,
-                    summary: res.data.summary,
-                    isLoading: false
-                })
-            );
-            resolve(res.data);
-        })
-        .catch((err) => {
-            dispatch(
-                saveData({
-                    isLoading: false,
-                    error: err.error
-                })
-            );
-            reject(err);
-            Swal.fire({
-                icon: "error",
-                text: err.error,
-            })
 
+    return new Promise((resolve, reject) => {
+        PaymentService.getPayment({
+            company, month, year, status, search, customerId
         })
-    })
-}
+            .then((res) => {
+                dispatch(
+                    saveData({
+                        payments: res.data.payments,
+                        summary: res.data.summary,
+                        isLoading: false
+                    })
+                );
+
+                resolve(res.data);
+            })
+            .catch((err) => {
+                dispatch(
+                    saveData({
+                        isLoading: false,
+                        error: err.error
+                    })
+                );
+
+                reject(err);
+
+                Swal.fire({
+                    icon: "error",
+                    text: err.error,
+                });
+            });
+    });
+};
 
 export const updatePaymentStatus = ({ paymentId, status }) => (dispatch) => {
     dispatch(saveData({
@@ -70,19 +78,19 @@ export const updatePaymentStatus = ({ paymentId, status }) => (dispatch) => {
 };
 
 
-export const deletePaymentEntry= (payload, status) => () => {
+export const deletePaymentEntry = (payload, status) => () => {
     return new Promise((resolve, reject) => {
         PaymentService.deletePaymentEntry(payload, status)
-        .then((res) => {
-            resolve(res.data);
-        })
-        .catch((err) => {
-            reject(err);
-            Swal.fire({
-                icon: "error",
-                text: err.error,
+            .then((res) => {
+                resolve(res.data);
             })
-        })
+            .catch((err) => {
+                reject(err);
+                Swal.fire({
+                    icon: "error",
+                    text: err.error,
+                })
+            })
     })
 }
 
@@ -112,18 +120,18 @@ export const getUploadHistory = (params) => (dispatch) => {
 };
 
 
-export const getImportDetails= (payload, status) => () => {
+export const getImportDetails = (payload, status) => () => {
     return new Promise((resolve, reject) => {
         PaymentService.getImportDetails(payload, status)
-        .then((res) => {
-            resolve(res.data);
-        })
-        .catch((err) => {
-            reject(err);
-            Swal.fire({
-                icon: "error",
-                text: err.error,
+            .then((res) => {
+                resolve(res.data);
             })
-        })
+            .catch((err) => {
+                reject(err);
+                Swal.fire({
+                    icon: "error",
+                    text: err.error,
+                })
+            })
     })
 }

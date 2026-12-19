@@ -12,7 +12,7 @@ import CustomTooltip from "../../shared/components/customTooltip";
 import PictureAsPdfIcon from "@mui/icons-material/PictureAsPdf";
 
 
-export const getColumns = ({ handleDownloadClick, chekboxhandler, value, vendorsList }) => {
+export const getColumns = ({ handleDownloadClick, chekboxhandler, value, vendorsList, handleViewPaymentHistory }) => {
   const isCompanyAshok = value === COMPANY_TYPE.ASHOK;
 
   const findCustomerName = (row) => {
@@ -233,46 +233,64 @@ export const getColumns = ({ handleDownloadClick, chekboxhandler, value, vendors
       ),
     },
     {
-  field: "status",
-  minWidth: 140,
-  sortable: false,
-  renderHeader: () => <strong>Status</strong>,
-  renderCell: (params) => {
-    const status = params.row?.paymentStatus ||
-      (params.row?.paid
-        ? PAYMENT_STATUS.CLEARED
-        : PAYMENT_STATUS.PENDING);
+      field: "status",
+      minWidth: 140,
+      sortable: false,
+      renderHeader: () => <strong>Status</strong>,
+      renderCell: (params) => {
+        const status = params.row?.paymentStatus ||
+          (params.row?.paid
+            ? PAYMENT_STATUS.CLEARED
+            : PAYMENT_STATUS.PENDING);
 
-    const label = PAYMENT_STATUS_LABEL[status];
-    const color = PAYMENT_STATUS_COLOR[status];
+        const label = PAYMENT_STATUS_LABEL[status];
+        const color = PAYMENT_STATUS_COLOR[status];
 
-    return (
-      <div className="status-cell">
-        <Chip
-          label={label}
-          size="small"
-          variant="outlined"
-          color={color}
-          className="status-chip"
-        />
+        const isClickable =
+          status === PAYMENT_STATUS.CLEARED ||
+          status === PAYMENT_STATUS.PDC_RECEIVED;
 
-        <div className="gmail-actions">
-          <Button
-            variant="outlined"
-            startIcon={<ContentPasteIcon />}
-            size="small"
-            onClick={(e) => {
-              e.stopPropagation();
-              navigator.clipboard.writeText(label);
-            }}
-          >
-            Copy
-          </Button>
-        </div>
-      </div>
-    );
-  },
-}
+        return (
+          <div className="status-cell">
+            <Tooltip
+              title={isClickable ? "View payment details" : ""}
+              arrow
+              placement="top"
+            >
+              <Chip
+                label={label}
+                size="small"
+                variant="outlined"
+                color={color}
+                className="status-chip"
+                clickable={isClickable}
+                onClick={isClickable ? (e) => {
+                  e.stopPropagation();
+                  handleViewPaymentHistory(params.row);
+                } : undefined}
+                sx={{
+                  cursor: isClickable ? "pointer" : "default"
+                }}
+              />
+            </Tooltip>
+
+            {/* <div className="gmail-actions">
+              <Button
+                variant="outlined"
+                startIcon={<ContentPasteIcon />}
+                size="small"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  navigator.clipboard.writeText(label);
+                }}
+              >
+                Copy
+              </Button>
+            </div> */}
+          </div>
+        );
+      },
+    }
 
     // Example action column for marking paid:
   ]

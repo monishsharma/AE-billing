@@ -10,9 +10,9 @@ import AddIcon from "@mui/icons-material/Add";
 import { useOutletContext } from "react-router-dom";
 import { debounce } from "../../helpers/debounce";
 const DataGrid = React.lazy(() =>
-  import('@mui/x-data-grid').then(m => ({ default: m.DataGrid }))
+    import('@mui/x-data-grid').then(m => ({ default: m.DataGrid }))
 );
-import {  getColumns } from "./selector";
+import { getColumns } from "./selector";
 import PaymentConfirmationModal from "../payment-confirmation-modal";
 import CompanyTabs from "../company-tabs";
 import { downloadFile } from "../../helpers/file-downloader";
@@ -21,6 +21,7 @@ import ClearInputAdorment from "../../shared/components/clear-input-adorment";
 import DatePicker from "../../shared/components/date-picker/custom-input";
 import { REPORT_BTN } from "./constant";
 import PaginationToolbar from "../../shared/components/pagination";
+import InvoicePaymentHistory from "./components/InvoicePaymentHistory";
 
 const Invoice = ({
     config,
@@ -33,7 +34,8 @@ const Invoice = ({
     searchInvoiceConnect,
     generateGstReportConnect,
     makePaymentEntryConnect,
-    deletePaymentEntryConnect
+    deletePaymentEntryConnect,
+    getInvoicePaymentsConnect
 }) => {
     const { vendorsList } = config || {};
     const navigate = useNavigate();
@@ -54,6 +56,14 @@ const Invoice = ({
     const [paymentAmount, setPaymentAmount] = useState("");
     const [searchValue, setSearchValue] = useState("");
     const [isQueryRunning, setIsQueryRunning] = useState(false);
+    const [paymentHistoryOpen, setPaymentHistoryOpen] = useState(false);
+    const [paymentHistoryInvoice, setPaymentHistoryInvoice] = useState(null);
+
+
+    const handleViewPaymentHistory = (invoice) => {
+        setPaymentHistoryInvoice(invoice);
+        setPaymentHistoryOpen(true);
+    };
 
 
     const onClick = () => {
@@ -75,53 +85,53 @@ const Invoice = ({
             theme: "colored",
             transition: Bounce,
             ...rest,
-    }), []);
+        }), []);
 
     const fetchInvoices = () => {
         setIsLoading(true);
         setSearchValue("")
         getInvoiceListConnect({
-          company,
-          page: paginationModel.page + 1,
-          limit: paginationModel.pageSize,
-          month: dateValue.getMonth() + 1,
-          year: dateValue.getFullYear(),
+            company,
+            page: paginationModel.page + 1,
+            limit: paginationModel.pageSize,
+            month: dateValue.getMonth() + 1,
+            year: dateValue.getFullYear(),
         })
-          .then((res) => {
-            setInvoices(res.data);
-          })
-          .catch(() => {
-            setInvoices([]);
-          })
-          .finally(() => {
-            setIsLoading(false);
-            setIsQueryRunning(false);
-          });
-      };
+            .then((res) => {
+                setInvoices(res.data);
+            })
+            .catch(() => {
+                setInvoices([]);
+            })
+            .finally(() => {
+                setIsLoading(false);
+                setIsQueryRunning(false);
+            });
+    };
 
-      const fetchSearchInvoices = (searchTerm) => {
+    const fetchSearchInvoices = (searchTerm) => {
         setIsQueryRunning(true);
-        searchInvoiceConnect({ company, searchTerm, page : paginationModel.page + 1})
-              .then((res) => {
+        searchInvoiceConnect({ company, searchTerm, page: paginationModel.page + 1 })
+            .then((res) => {
                 setInvoices(res.data);
                 setIsQueryRunning(false);
 
-              })
-              .catch(() => {
+            })
+            .catch(() => {
                 setInvoices([]);
                 setSearchValue("");
                 setIsQueryRunning(false);
 
-              });
-      }
+            });
+    }
 
-      useEffect(() => {
+    useEffect(() => {
         if (searchValue.length > 0) {
             fetchSearchInvoices(searchValue);
         } else {
             fetchInvoices();
         }
-      }, [company, paginationModel, dateValue, runEffect]);
+    }, [company, paginationModel, dateValue, runEffect]);
 
 
     const handleChange = (event, newValue) => {
@@ -133,7 +143,7 @@ const Invoice = ({
         navigate(`/invoice/${newValue}`);
     };
 
-    const handleRowClick = async ({row}) => {
+    const handleRowClick = async ({ row }) => {
         resetReducerConnect();
         navigate(`/edit/invoice/${row._id}`);
     };
@@ -338,7 +348,7 @@ const Invoice = ({
             year,
         })
             .then((response) => {
-               downloadFile(response,`${company}-SALES-${month}-${year}.xlsx`);
+                downloadFile(response, `${company}-SALES-${month}-${year}.xlsx`);
                 setBtnLoading(false);
 
             })
@@ -361,19 +371,19 @@ const Invoice = ({
             month,
             year,
         })
-        .then((response) => {
-            downloadFile(response,`${company}-GST-${month}-${year}.xlsx`);
-            setBtnLoading(false);
+            .then((response) => {
+                downloadFile(response, `${company}-GST-${month}-${year}.xlsx`);
+                setBtnLoading(false);
 
-        })
-        .catch(() => {
-            setBtnLoading(false);
+            })
+            .catch(() => {
+                setBtnLoading(false);
 
                 Swal.fire({
                     icon: "error",
                     text: "Failed to generate Report",
                 });
-        })
+            })
     };
 
     const handleDateChange = (selectedDate) => {
@@ -388,16 +398,16 @@ const Invoice = ({
     const debouncedSearch = useMemo(() =>
         debounce((searchTerm) => {
             setIsQueryRunning(true);
-          if (searchTerm.length > 0) {
-            fetchSearchInvoices(searchTerm);
-          } else {
-            setSearchValue("");
-            fetchInvoices();
-          }
+            if (searchTerm.length > 0) {
+                fetchSearchInvoices(searchTerm);
+            } else {
+                setSearchValue("");
+                fetchInvoices();
+            }
         }, 800), [company, paginationModel, dateValue]
-      );
+    );
 
-      const handleInputChange = (e) => {
+    const handleInputChange = (e) => {
         const val = e.target.value;
         setSearchValue(val);
         if (val.length === 0) {
@@ -408,19 +418,20 @@ const Invoice = ({
         } else {
             debouncedSearch(val);
         }
-      };
+    };
 
 
-      const columns = useMemo(() => getColumns({
+    const columns = useMemo(() => getColumns({
         handleDownloadClick,
         chekboxhandler,
         value: company,
-        vendorsList
+        vendorsList,
+        handleViewPaymentHistory
     }), [handleDownload, chekboxhandler, company, vendorsList]);
 
     const renderInvoices = () => (
         <>
-            <Paper sx={{ width: "100%", overflow: "hidden"}}>
+            <Paper sx={{ width: "100%", overflow: "hidden" }}>
 
                 <DataGrid
                     rows={invoices}
@@ -437,7 +448,7 @@ const Invoice = ({
 
                     }}
                     slotProps={{
-                         loadingOverlay: {
+                        loadingOverlay: {
                             variant: 'skeleton',
                             noRowsVariant: 'skeleton',
                         },
@@ -445,10 +456,10 @@ const Invoice = ({
                             loading: isLoading || isQueryRunning,
                         },
                     }}
-                     sx={{
+                    sx={{
                         minHeight: 500,
                         '& .MuiDataGrid-cell:focus, & .MuiDataGrid-columnHeader:focus, & .MuiDataGrid-cell:focus-within': {
-                        outline: 'none !important',
+                            outline: 'none !important',
                         },
                         cursor: 'pointer',
 
@@ -490,7 +501,7 @@ const Invoice = ({
                         //     opacity: 0,
                         // },
 
-                     }}
+                    }}
                     initialState={
                         {
                             pagination: {
@@ -568,9 +579,9 @@ const Invoice = ({
 
                             }}
                             slotProps={{
-                                input:{
+                                input: {
                                     endAdornment: (
-                                        !!(searchValue .length) &&
+                                        !!(searchValue.length) &&
                                         <ClearInputAdorment
                                             onClick={() => {
                                                 setSearchValue("");
@@ -657,6 +668,15 @@ const Invoice = ({
                 company={company}
                 handlePaymentSubmit={handlePaymentSubmit}
                 handleClosePaymentModal={handleClosePaymentModal}
+            />
+            <InvoicePaymentHistory
+                open={paymentHistoryOpen}
+                onClose={() => {
+                    setPaymentHistoryOpen(false);
+                    setPaymentHistoryInvoice(null);
+                }}
+                invoice={paymentHistoryInvoice}
+                getInvoicePaymentsConnect={getInvoicePaymentsConnect}
             />
         </React.Fragment>
     );

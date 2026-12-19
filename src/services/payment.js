@@ -1,10 +1,13 @@
 export default (api) => {
 
-    const getPayment = ({company, month, year, status}) => {
+    const getPayment = ({ company, month, year, status, search, customerId }) => {
         const params = new URLSearchParams({ company });
+
         if (month) params.append("month", month);
         if (year) params.append("year", year);
         if (status) params.append("status", status);
+        if (search?.trim()) params.append("search", search.trim());
+        if (customerId) params.append("customerId", customerId);
 
         return api.get(`/payment?${params.toString()}`);
     };
@@ -17,7 +20,7 @@ export default (api) => {
         return api.patch(`/payment/${paymentId}/status`, {
             status
         });
-};
+    };
 
     const deletePaymentEntry = (invoiceId, status) => {
         return api.delete(`/payment/delete/entry/${invoiceId}`, {
@@ -33,12 +36,17 @@ export default (api) => {
         return api.get(`/payment/imports/${importId}`);
     };
 
+    const getInvoicePayments = (invoiceId) => {
+    return api.get(`/payment/invoice/${invoiceId}`);
+};
+
     return {
         getPayment,
         makePaymentEntry,
         updatePaymentStatus,
         deletePaymentEntry,
         getUploadHistory,
-        getImportDetails
+        getImportDetails,
+        getInvoicePayments
     }
 }

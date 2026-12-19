@@ -7,7 +7,8 @@ import {
   TextField,
   InputAdornment,
   Tab,
-  Tabs
+  Tabs,
+  Autocomplete
 } from "@mui/material";
 import {
   PAYMENT_TABS,
@@ -32,7 +33,11 @@ import PaymentStatusDialog from "./components/PaymentStatusDialog";
 import { Snackbar, Alert } from "@mui/material";
 import PaymentUploadDialog from "./components/PaymentUploadDialog";
 import UploadHistory from "./components/uploadHistory";
-import FYSelect from "../../components/FY-Select"
+import FYSelect from "../../components/FY-Select";
+import AddPaymentDialog from "./components/AddPaymentDialog";
+import { debounce } from "../../helpers/debounce.js";
+
+
 
 const Payments = ({
   config,
@@ -42,7 +47,9 @@ const Payments = ({
   updatePaymentStatusConnect,
   deletePaymentEntryConnect,
   getUploadHistoryConnect,
-  getImportDetailsConnect
+  getImportDetailsConnect,
+  getInvoiceListConnect,
+  makePaymentEntryConnect
 }) => {
 
   const navigate = useNavigate();
@@ -70,22 +77,50 @@ const Payments = ({
 
   const isPaymentSubmitting = isSubmitting || isRemoving;
   const [dateValue, setDateValue] = useState(new Date());
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [uploadDialogOpen, setUploadDialogOpen] = useState(false);
   const [selectedPayment, setSelectedPayment] = useState(null);
   const [activeTab, setActiveTab] = useState(PAYMENT_TABS.ALL);
   const [search, setSearch] = useState("");
+  const [selectedCustomer, setSelectedCustomer] = useState(null);
+  const [addPaymentOpen, setAddPaymentOpen] = useState(false);
 
   const isCompanyAshok = company === COMPANY_TYPE.ASHOK;
   const summaryCards = getSummaryCards(isCompanyAshok, summary);
 
-  useEffect(() => {
+  const filteredCustomers = React.useMemo(
+    () => (vendorsList || []).filter(
+      (vendor) => vendor.type === company
+    ),
+    [vendorsList, company]
+  );
+
+
+  const handleDebouncedSearch = React.useMemo(
+    () => debounce(setDebouncedSearch, 400),
+    []
+  );
+
+  const handleSearchChange = (event) => {
+    const value = event.target.value;
+
+    setSearch(value);
+
+    if (!value.trim()) {
+      handleDebouncedSearch.cancel();
+      setDebouncedSearch("");
+      return;
+    }
+
+    handleDebouncedSearch(value.trim());
+  };
+
+  const fetchPayments = React.useCallback(() => {
     if (!company || activeTab === "UPLOAD_HISTORY") return;
 
     const params = { company };
 
     if (activeTab === "PDC") {
-      if (isCompanyAshok) return;
-
       params.status = "PDC_RECEIVED";
     }
 
@@ -94,11 +129,32 @@ const Payments = ({
       params.year = dateValue.getFullYear();
     }
 
-    getPaymentConnect(params)
-      .catch((err) => { console.log(err) });
+    if (debouncedSearch) {
+      params.search = debouncedSearch;
+    }
 
-  }, [company, dateValue, activeTab]);
+    if (!isCompanyAshok && selectedCustomer) {
+      params.customerId = selectedCustomer._id;
+    }
 
+    return getPaymentConnect(params).catch(console.log);
+
+  }, [
+    company,
+    dateValue,
+    activeTab,
+    selectedCustomer,
+    debouncedSearch,
+    getPaymentConnect
+  ]);
+
+  useEffect(() => {
+    fetchPayments();
+  }, [fetchPayments]);
+
+  useEffect(() => {
+    return () => handleDebouncedSearch.cancel();
+  }, [handleDebouncedSearch]);
 
   const handlePaymentStatusChange = (payment, status) => {
     setPaymentAction({ payment, status });
@@ -117,7 +173,7 @@ const Payments = ({
 
         response = await deletePaymentEntryConnect(
           payment.invoices[0].invoiceId,
-          "PDC_RECEIVED"
+          payment.status
         );
       } else {
         response = await updatePaymentStatusConnect({
@@ -188,8 +244,12 @@ const Payments = ({
 
 
   const handleChange = (event, newValue) => {
+    handleDebouncedSearch.cancel();
+    setSelectedCustomer(null);
     setSearch("");
+    setDebouncedSearch("");
     setActiveTab("ALL");
+
     navigate(`/payment/${newValue}`);
   };
 
@@ -298,7 +358,7 @@ const Payments = ({
             ? "Search files..."
             : "Search payments..."}
           value={search}
-          onChange={(e) => setSearch(e.target.value)}
+          onChange={handleSearchChange}
           sx={{
             width: {
               xs: "100%",
@@ -314,6 +374,7 @@ const Payments = ({
           }}
         />
 
+
         <Box
           sx={{
             display: "flex",
@@ -322,6 +383,25 @@ const Payments = ({
             gap: 1
           }}
         >
+          {!isCompanyAshok && (
+          <Autocomplete
+            size="small"
+            options={filteredCustomers}
+            value={selectedCustomer}
+            onChange={(_, value) => setSelectedCustomer(value)}
+            getOptionLabel={(option) => option.label || ""}
+            isOptionEqualToValue={(option, value) =>
+              option._id === value._id
+            }
+            renderInput={(params) => (
+              <TextField
+                {...params}
+                placeholder="All Customers"
+              />
+            )}
+            sx={{ width: 230, flexShrink: 0 }}
+          />
+        )}
           {activeTab === "ALL" && (
             <DatePicker
               selected={dateValue}
@@ -359,6 +439,7 @@ const Payments = ({
               variant="contained"
               className="customBtn"
               startIcon={<AddIcon />}
+              onClick={() => setAddPaymentOpen(true)}
             >
               Add Payment
             </Button>
@@ -438,6 +519,16 @@ const Payments = ({
           onSuccess={handleUploadSuccess}
         />
       )}
+      <AddPaymentDialog
+        open={addPaymentOpen}
+        onClose={() => setAddPaymentOpen(false)}
+        company={company}
+        vendorsList={vendorsList}
+        onSuccess={fetchPayments}
+        setSnackbar={setNotification}
+        getInvoiceListConnect={getInvoiceListConnect}
+        makePaymentEntryConnect={makePaymentEntryConnect}
+      />
 
       <Snackbar
         open={notification.open}

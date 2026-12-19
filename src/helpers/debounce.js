@@ -1,10 +1,18 @@
-// utils/debounce.js
 export function debounce(func, delay) {
     let timeout;
-    return function (...args) {
-      clearTimeout(timeout);
-      timeout = setTimeout(() => {
-        func.apply(this, args);
-      }, delay);
+
+    function debounced(...args) {
+        clearTimeout(timeout);
+
+        timeout = setTimeout(() => {
+            func.apply(this, args);
+        }, delay);
+    }
+
+    debounced.cancel = () => {
+        clearTimeout(timeout);
+        timeout = undefined;
     };
-  }
+
+    return debounced;
+}

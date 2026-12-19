@@ -23,6 +23,7 @@ const SelectVendor = ({
     config,
     size,
     variant,
+    customSelectedCompany = "",
     width = 200,
     value = "",
     disabled = false,
@@ -35,7 +36,8 @@ const SelectVendor = ({
     ...rest
 }) => {
 
-    const { company } = useParams();
+    const { company: paramsCompany } = useParams();
+    const company = customSelectedCompany ? customSelectedCompany : paramsCompany;
     const {vendorsList = []} = config;
     const [selectedItem, setSelectedItem] = useState({});
     const [selectedVendor, setSelectedVendor] = useState(selectedCustomer || {})

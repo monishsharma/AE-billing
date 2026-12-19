@@ -27,6 +27,8 @@ const PaymentStatusDialog = ({
     if (!paymentAction) return null;
 
     const { payment, status } = paymentAction;
+    const isPdc = payment.status === "PDC_RECEIVED";
+const isCheque = payment.mode === "cheque";
 
     const isClearing = status === "CLEARED";
     const isRemoving = status === "REMOVE";
@@ -44,26 +46,32 @@ const PaymentStatusDialog = ({
             : "#FFFBEB";
 
     const title = isRemoving
-        ? "Remove PDC payment?"
+        ? isPdc
+            ? "Remove PDC payment?"
+            : "Remove payment?"
         : isClearing
             ? "Mark cheque as cleared?"
             : "Revert payment to PDC?";
 
     const description = isRemoving
-        ? "This payment entry will be permanently removed and the associated invoice will be restored to unpaid status."
+        ? isPdc
+            ? "This PDC entry will be permanently removed and the associated invoice will be restored to unpaid status."
+            : "This payment will be permanently removed, the received payment totals will be updated, and the associated invoice will be restored to unpaid status."
         : isClearing
             ? "Associated invoices will be marked as paid and the received amount will be updated."
             : "Associated invoices will be marked as unpaid and the payment will return to the PDC listing.";
 
     const buttonText = isRemoving
-        ? "Remove PDC"
+        ? isPdc
+            ? "Remove PDC"
+            : "Remove Payment"
         : isClearing
             ? "Mark as Cleared"
             : "Revert to PDC";
 
     const details = [
         {
-            label: "Cheque Number",
+            label: isCheque ? "Cheque Number" : "Reference Number",
             value: payment.referenceNo || "—"
         },
         {
@@ -73,7 +81,7 @@ const PaymentStatusDialog = ({
                 .join(", ") || "—"
         },
         {
-            label: "Cheque Date",
+            label: isCheque ? "Cheque Date" : "Payment Date",
             value: payment.paymentDate
                 ? moment.utc(payment.paymentDate).format("DD MMM YYYY")
                 : "—"
@@ -247,7 +255,9 @@ const PaymentStatusDialog = ({
                         }
                     }}
                 >
-                    {isSubmitting ? "Updating..." : buttonText}
+                    {isSubmitting
+                        ? isRemoving ? "Removing..." : "Updating..."
+                        : buttonText}
                 </Button>
             </DialogActions>
         </Dialog>

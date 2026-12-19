@@ -9,9 +9,32 @@ export default (api) => {
         return api.get(`/billing/vendor/list`)
     };
 
-    const getInvoiceList = ({company, id, page, month, year, limit}) => {
-        const endpoint = id ? `/billing/invoice/${id}` : `/billing/invoice/list/${company}?page=${page}&month=${month}&year=${year}&limit=${limit}`;
-        return api.get(endpoint);
+    const getInvoiceList = ({
+        company,
+        id,
+        page,
+        month,
+        year,
+        limit,
+        customerId,
+        branchId,
+        eligibleForPayment
+    }) => {
+        if (id) {
+            return api.get(`/billing/invoice/${id}`);
+        }
+
+        return api.get(`/billing/invoice/list/${company}`, {
+            params: {
+                page,
+                month,
+                year,
+                limit,
+                customerId,
+                branchId,
+                eligibleForPayment
+            }
+        });
     };
 
     const postInvoice = (payload) => {
@@ -22,13 +45,13 @@ export default (api) => {
         return api.patch(`/billing/update/invoice/${id}`, payload)
     };
 
-    const generateCSV = ({company, month, year, forGST = false, forUnpaid = false}) => {
+    const generateCSV = ({ company, month, year, forGST = false, forUnpaid = false }) => {
         return api.post(`/billing/generate-csv?company=${company}&month=${month}&year=${year}&GST=${forGST}&forUnpaid=${forUnpaid}`, {
             responseType: 'blob',
         })
     };
 
-    const generateGstReport = ({company, month, year}) => {
+    const generateGstReport = ({ company, month, year }) => {
         return api.get(`/billing/generate-gst-report?company=${company}&month=${month}&year=${year}`, {
             responseType: 'blob',
         })
@@ -54,7 +77,7 @@ export default (api) => {
         return api.patch(`/billing/bakelite-rates/${id}`, payload)
     };
 
-    const deleteBakeliteRate = ({id}) => {
+    const deleteBakeliteRate = ({ id }) => {
         return api.delete(`/billing/bakelite-rates/${id}`)
     };
 
@@ -70,46 +93,46 @@ export default (api) => {
         return api.patch(`/billing/hsn-codes/${id}`, payload)
     };
 
-    const deleteHsnCode = ({id}) => {
+    const deleteHsnCode = ({ id }) => {
         return api.delete(`/billing/hsn-codes/${id}`)
     };
 
     const getBillPdf = (payload, config = {}) => {
         return api.get(
-          `/billing/generate-pdf/${payload.id}/${payload.downloadOriginal}`,
-          {
-            responseType: 'blob',
-            headers: {
-              Accept: 'application/pdf',
-              ...(config.headers || {}),
-            },
-            onDownloadProgress: config.onDownloadProgress,
-            ...config,
-          }
+            `/billing/generate-pdf/${payload.id}/${payload.downloadOriginal}`,
+            {
+                responseType: 'blob',
+                headers: {
+                    Accept: 'application/pdf',
+                    ...(config.headers || {}),
+                },
+                onDownloadProgress: config.onDownloadProgress,
+                ...config,
+            }
         );
-      };
+    };
 
     const getVendor = (id) => {
         return api.get(`/billing/vendor/${id}`);
     };
 
-    const getReport = ({company, month, year, type}) => {
+    const getReport = ({ company, month, year, type }) => {
         return api.get(`/billing/get/invoice/report/${company}?month=${month}&year=${year}&type=${type}`);
     };
 
-    const getUnpaidInvoices = ({ month, year, company}) => {
+    const getUnpaidInvoices = ({ month, year, company }) => {
         return api.get(`/billing/invoice/list/unpaid?month=${month}&year=${year}&company=${company}`);
     };
 
-    const searchInvoice = ({company, searchTerm,page}) => {
+    const searchInvoice = ({ company, searchTerm, page }) => {
         return api.get(`/billing/search/invoice?searchTerm=${searchTerm}&company=${company}&page=${page}`);
     }
 
     const uploadPaymentFile = (payload) => {
-     return api.post(`/billing/update/payment`, payload);
+        return api.post(`/billing/update/payment`, payload);
     };
 
-    const getPaymentInfo = ({ month, year}) => {
+    const getPaymentInfo = ({ month, year }) => {
         return api.get(`/billing/payment-details?month=${month}&year=${year}`);
     };
 

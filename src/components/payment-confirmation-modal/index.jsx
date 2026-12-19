@@ -47,11 +47,6 @@ const paymentModes = [
     }
 ];
 
-const formatAmount = (amount) =>
-    Number(amount || 0).toLocaleString("en-IN", {
-        style: "currency",
-        currency: "INR"
-    });
 
 const getToday = () => {
     const now = new Date();

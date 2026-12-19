@@ -110,6 +110,24 @@ export const PAGINATION_CONFIG = {
   pageSizeOptions: [10, 25, 50],
 };
 
+const NO_OUTLINE_MUI_STYLES = {
+  "& .MuiDataGrid-cell:focus, & .MuiDataGrid-cell:focus-within": {
+    outline: "none",
+},
+
+"& .MuiDataGrid-columnHeader:focus, & .MuiDataGrid-columnHeader:focus-within": {
+    outline: "none",
+},
+
+"& .MuiDataGrid-sortIcon": {
+    display: "none",
+},
+
+"& .MuiDataGrid-columnHeader .MuiDataGrid-iconButtonContainer": {
+    display: "none",
+},
+}
+
 export const PAGINATION_STYLES = {
   "& .MuiTablePagination-root": {
     overflow: "visible",
@@ -125,6 +143,7 @@ export const PAGINATION_STYLES = {
   "& .MuiTablePagination-select": {
     fontSize: "13px",
   },
+  ...NO_OUTLINE_MUI_STYLES
 };
 
 export const UPLOAD_HISTORY_GRID_STYLES = {
@@ -173,4 +192,6 @@ export const UPLOAD_HISTORY_GRID_STYLES = {
     scrollbarWidth: "thin",
     scrollbarColor: "#CBD5E1 transparent",
   },
+  ...NO_OUTLINE_MUI_STYLES
+
 };

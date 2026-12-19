@@ -33,11 +33,18 @@ const PaymentActionMenu = ({
         moment.utc(payment.paymentDate).format("YYYY-MM-DD") <=
         moment().utcOffset(330).format("YYYY-MM-DD");
 
-    const canRemove = isPdc && payment.invoices?.length === 1;
+    const isCleared = payment.status === "CLEARED";
 
-    if (payment.mode !== "cheque" || (!isPdc && !canRevert)) {
+    const canRemove =
+        (isPdc || (isCleared && !canRevert)) &&
+        payment.invoices?.length === 1;
+
+    const canClear = isPdc && payment.mode === "cheque";
+
+    if (!canClear && !canRevert && !canRemove) {
         return "—";
     }
+
 
     const handleClose = () => setAnchorEl(null);
 
@@ -81,7 +88,7 @@ const PaymentActionMenu = ({
                     }
                 }}
             >
-                {isPdc && (
+                {canClear && (
                     <MenuItem
                         disabled={!isDue}
                         onClick={() => handleAction(() =>
@@ -134,7 +141,7 @@ const PaymentActionMenu = ({
                                 color="error"
                             />
                         </ListItemIcon>
-                        Remove PDC
+                        {isPdc ? "Remove PDC" : "Remove Payment"}
                     </MenuItem>
                 )}
             </Menu>
