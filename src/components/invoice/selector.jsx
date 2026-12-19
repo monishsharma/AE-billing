@@ -10,7 +10,7 @@ import { CG_URL, COMPANY_TYPE, PAYMENT_STATUS, PAYMENT_STATUS_COLOR, PAYMENT_STA
 import PDFICON from "../../assets/pdf2.svg";
 import CustomTooltip from "../../shared/components/customTooltip";
 import PictureAsPdfIcon from "@mui/icons-material/PictureAsPdf";
-
+import ChevronRightIcon from "@mui/icons-material/ChevronRight";
 
 export const getColumns = ({ handleDownloadClick, chekboxhandler, value, vendorsList, handleViewPaymentHistory }) => {
   const isCompanyAshok = value === COMPANY_TYPE.ASHOK;
@@ -264,12 +264,40 @@ export const getColumns = ({ handleDownloadClick, chekboxhandler, value, vendors
                 color={color}
                 className="status-chip"
                 clickable={isClickable}
-                onClick={isClickable ? (e) => {
-                  e.stopPropagation();
-                  handleViewPaymentHistory(params.row);
-                } : undefined}
+                onClick={
+                  isClickable
+                    ? (e) => {
+                      e.stopPropagation();
+                      handleViewPaymentHistory(params.row);
+                    }
+                    : undefined
+                }
+                deleteIcon={
+                  isClickable
+                    ? <ChevronRightIcon />
+                    : undefined
+                }
+                onDelete={
+                  isClickable
+                    ? (e) => {
+                      e.stopPropagation();
+                      handleViewPaymentHistory(params.row);
+                    }
+                    : undefined
+                }
                 sx={{
-                  cursor: isClickable ? "pointer" : "default"
+                  cursor: isClickable ? "pointer" : "default",
+                  "& .MuiChip-deleteIcon": {
+                    fontSize: 16,
+                    color: "inherit",
+                    opacity: 0.75,
+                    mr: "4px",
+                    ml: "-4px",
+                    "&:hover": {
+                      color: "inherit",
+                      opacity: 1
+                    }
+                  }
                 }}
               />
             </Tooltip>
