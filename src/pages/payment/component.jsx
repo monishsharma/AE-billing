@@ -291,6 +291,7 @@ const Payments = ({
     <Box sx={{ py: 2 }}>
 
       {/* Summary Cards */}
+      {!isUploadHistory  &&
       <Box
         sx={{
           display: "grid",
@@ -361,6 +362,7 @@ const Payments = ({
 
         ))}
       </Box>
+      }
 
       {/* Payment Tabs */}
       <Tabs
@@ -485,7 +487,9 @@ const Payments = ({
       <Box
         sx={{
           width: "100%",
-          height: "calc(100dvh - 320px)",
+          height: isUploadHistory
+    ? "calc(100dvh - 190px)"
+    : "calc(100dvh - 320px)",
           minHeight: 450,
           ...(isDuePayments && {
             overflow: "hidden",

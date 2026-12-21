@@ -29,26 +29,37 @@ export const getUploadHistoryColumns = ({ handleViewImport }) => [
         flex: 1,
         minWidth: 260,
         renderCell: ({ row }) => (
-            <Box
-                display="flex"
-                alignItems="center"
-                gap={1}
-                minWidth={0}
-            >
-                <DescriptionOutlinedIcon
-                    sx={{
-                        color: "#15803D",
-                        fontSize: 22
-                    }}
-                />
+    <Box
+        sx={{
+            display: "flex",
+            alignItems: "center",
+            gap: 1.5,
+            height: "100%",
+            width: "100%",
+            minWidth: 0
+        }}
+    >
+        <DescriptionOutlinedIcon
+            sx={{
+                color: "#15803D",
+                fontSize: 22,
+                flexShrink: 0
+            }}
+        />
 
-                <Tooltip title={row.fileName} arrow>
-                    <Typography fontSize={13} noWrap>
-                        {row.fileName}
-                    </Typography>
-                </Tooltip>
-            </Box>
-        )
+        <Typography
+            sx={{
+                fontSize: 13,
+                fontWeight: 500,
+                overflow: "hidden",
+                textOverflow: "ellipsis",
+                whiteSpace: "nowrap"
+            }}
+        >
+            {row.fileName}
+        </Typography>
+    </Box>
+)
     },
     {
         field: "totalPayments",
