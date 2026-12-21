@@ -2,20 +2,19 @@ import React, { useEffect, useState } from "react";
 import {
   Box,
   Button,
-  Card,
-  Typography,
   TextField,
   InputAdornment,
   Tab,
   Tabs,
   IconButton,
-  Autocomplete
+  Autocomplete,
+  ToggleButton, ToggleButtonGroup,
+  Tooltip
 } from "@mui/material";
 import {
   PAYMENT_TABS,
-  PAYMENT_TAB_LABELS,
   getSummaryCards,
-  formatAmount,
+  getDueSummaryCards,
   UPLOAD_HISTORY_GRID_STYLES
 } from "./constant";
 import AddIcon from "@mui/icons-material/Add";
@@ -38,7 +37,8 @@ import FYSelect from "../../components/FY-Select";
 import AddPaymentDialog from "./components/AddPaymentDialog";
 import { debounce } from "../../helpers/debounce.js";
 import CloseIcon from "@mui/icons-material/Close";
-
+import DuePayments from "./components/duePayments";
+import { formatAmount } from "../../helpers/price-formatter.js";
 
 
 const Payments = ({
@@ -51,13 +51,15 @@ const Payments = ({
   getUploadHistoryConnect,
   getImportDetailsConnect,
   getInvoiceListConnect,
-  makePaymentEntryConnect
+  makePaymentEntryConnect,
+  deletePaymentConnect,
+  getDuePaymentsConnect
 }) => {
 
   const navigate = useNavigate();
   const { company } = useParams();
 
-  const { vendorsList } = config || {};
+  const { vendorsList, appConfig } = config || {};
   const { summary, isLoading, payments: paymentsData, isSubmitting, uploadHistory } = payments;
 
   const [paymentAction, setPaymentAction] = useState(null);
@@ -78,7 +80,6 @@ const Payments = ({
   });
 
   const isPaymentSubmitting = isSubmitting || isRemoving;
-  const [dateValue, setDateValue] = useState(new Date());
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [uploadDialogOpen, setUploadDialogOpen] = useState(false);
   const [selectedPayment, setSelectedPayment] = useState(null);
@@ -86,9 +87,27 @@ const Payments = ({
   const [search, setSearch] = useState("");
   const [selectedCustomer, setSelectedCustomer] = useState(null);
   const [addPaymentOpen, setAddPaymentOpen] = useState(false);
-
+  const [dueSummary, setDueSummary] = useState({});
+  const [isDueLoading, setIsDueLoading] = useState(true);
   const isCompanyAshok = company === COMPANY_TYPE.ASHOK;
-  const summaryCards = getSummaryCards(isCompanyAshok, summary);
+  const [duePeriod, setDuePeriod] = useState("MONTHLY");
+  const [dueRefreshKey, setDueRefreshKey] = useState(0);
+
+  const [dueDate, setDueDate] = useState(new Date());
+
+  const [dueFinancialYear, setDueFinancialYear] = useState(
+    new Date().getMonth() >= 3
+      ? new Date().getFullYear()
+      : new Date().getFullYear() - 1
+  );
+
+  const isDuePayments = activeTab === "DUE_PAYMENT";
+  const isUploadHistory = activeTab === "UPLOAD_HISTORY";
+  const isPdcTab = activeTab === "PDC";
+  const showPeriodFilter = !isUploadHistory && !isPdcTab;
+  const summaryCards = isDuePayments
+    ? getDueSummaryCards(dueSummary)
+    : getSummaryCards(isCompanyAshok, summary);
 
   const filteredCustomers = React.useMemo(
     () => (vendorsList || []).filter(
@@ -97,6 +116,14 @@ const Payments = ({
     [vendorsList, company]
   );
 
+  const handleAddPaymentSuccess = async () => {
+    if (isDuePayments) {
+      setDueRefreshKey(prev => prev + 1);
+      return;
+    }
+
+    await fetchPayments();
+  };
 
   const handleDebouncedSearch = React.useMemo(
     () => debounce(setDebouncedSearch, 400),
@@ -118,23 +145,36 @@ const Payments = ({
   };
 
   const fetchPayments = React.useCallback(() => {
-    if (!company || activeTab === "UPLOAD_HISTORY") return;
+    if (
+      !company ||
+      activeTab === "UPLOAD_HISTORY" ||
+      activeTab === "DUE_PAYMENT"
+    ) return;
 
     const params = { company };
 
+    // PDC cheques
     if (activeTab === "PDC") {
       params.status = "PDC_RECEIVED";
     }
 
-    if (dateValue) {
-      params.month = dateValue.getMonth() + 1;
-      params.year = dateValue.getFullYear();
+    // Monthly filter
+    if (duePeriod === "MONTHLY" && dueDate) {
+      params.month = dueDate.getMonth() + 1;
+      params.year = dueDate.getFullYear();
     }
 
+    // Financial year filter
+    if (duePeriod === "YEARLY") {
+      params.financialYear = dueFinancialYear;
+    }
+
+    // Search filter
     if (debouncedSearch) {
       params.search = debouncedSearch;
     }
 
+    // Customer filter
     if (!isCompanyAshok && selectedCustomer) {
       params.customerId = selectedCustomer._id;
     }
@@ -143,10 +183,13 @@ const Payments = ({
 
   }, [
     company,
-    dateValue,
     activeTab,
+    duePeriod,
+    dueDate,
+    dueFinancialYear,
     selectedCustomer,
     debouncedSearch,
+    isCompanyAshok,
     getPaymentConnect
   ]);
 
@@ -173,10 +216,7 @@ const Payments = ({
       if (status === "REMOVE") {
         setIsRemoving(true);
 
-        response = await deletePaymentEntryConnect(
-          payment.invoices[0].invoiceId,
-          payment.status
-        );
+        response = await deletePaymentConnect(payment._id);
       } else {
         response = await updatePaymentStatusConnect({
           paymentId: payment._id,
@@ -192,26 +232,7 @@ const Payments = ({
         severity: "success"
       });
 
-      const params = { company };
-
-      if (activeTab === "PDC") {
-        params.status = "PDC_RECEIVED";
-      }
-
-      if (dateValue) {
-        params.month = dateValue.getMonth() + 1;
-        params.year = dateValue.getFullYear();
-      }
-
-      try {
-        await getPaymentConnect(params);
-      } catch (error) {
-        setNotification({
-          open: true,
-          message: "Payment updated, but listing refresh failed.",
-          severity: "warning"
-        });
-      }
+      await fetchPayments();
 
     } catch (error) {
       setNotification({
@@ -255,9 +276,6 @@ const Payments = ({
     navigate(`/payment/${newValue}`);
   };
 
-  const handleDateChange = (date) => {
-    setDateValue(date);
-  };
 
   const handleUploadSuccess = async () => {
     if (activeTab === "UPLOAD_HISTORY") {
@@ -265,14 +283,7 @@ const Payments = ({
       return;
     }
 
-    const params = { company };
-
-    if (dateValue) {
-      params.month = dateValue.getMonth() + 1;
-      params.year = dateValue.getFullYear();
-    }
-
-    await getPaymentConnect(params);
+    await fetchPayments();
   };
 
 
@@ -293,22 +304,61 @@ const Payments = ({
         }}
       >
         {summaryCards.map((card, index) => (
-          <CardV2
+          <Box
             key={card.label}
-            index={index}
-            title={card.label}
-            value={Number(card.amount || 0).toLocaleString("en-IN", {
-              maximumFractionDigits: 2
-            })}
-            bgColor={card.bgColor}
-            isLoading={isLoading}
-            cardIcon={card.icon}
-            iconColor={card.iconColor}
-            cardIconBgColor={card.iconBGColor}
-            spanText={card.spanText}
-            showGrowth={false}
-            showCurrency={true}
-          />
+            onClick={
+              card.targetTab
+                ? () => setActiveTab(card.targetTab)
+                : undefined
+            }
+            sx={{
+              minWidth: 0,
+              ...(card.targetTab && {
+                cursor: "pointer",
+                transition: "transform 0.2s ease, box-shadow 0.2s ease",
+                borderRadius: "14px",
+                "&:hover": {
+                  transform: "translateY(-2px)",
+                  boxShadow: "0 4px 12px rgba(0, 0, 0, 0.08)"
+                }
+              })
+            }}
+          >
+            <Tooltip
+              title={
+                card.showCurrency !== false &&
+                  typeof card.amount === "number"
+                  ? card.amount.toLocaleString("en-IN", {
+                    style: "currency",
+                    currency: "INR"
+                  })
+                  : ""
+              }
+              arrow
+              placement="top"
+            >
+              <Box sx={{ minWidth: 0 }}>
+                <CardV2
+                  key={card.label}
+                  index={index}
+                  title={card.label}
+                  value={formatAmount(card.amount)}
+
+                  isLoading={isDuePayments ? isDueLoading : isLoading}
+
+                  showCurrency={card.showCurrency ?? true}
+                  bgColor={card.bgColor}
+                  cardIcon={card.icon}
+                  iconColor={card.iconColor}
+                  cardIconBgColor={card.iconBGColor}
+                  spanText={card.spanText}
+                  showGrowth={false}
+                />
+              </Box>
+            </Tooltip>
+
+          </Box>
+
         ))}
       </Box>
 
@@ -341,6 +391,10 @@ const Payments = ({
             value="PDC"
           />
         )}
+        <Tab
+          label="Due Payments"
+          value={"DUE_PAYMENT"}
+        />
       </Tabs>
 
       {/* Filters and Actions */}
@@ -356,9 +410,13 @@ const Payments = ({
       >
         <TextField
           size="small"
-          placeholder={activeTab === "UPLOAD_HISTORY"
-            ? "Search files..."
-            : "Search payments..."}
+          placeholder={
+            activeTab === "UPLOAD_HISTORY"
+              ? "Search files..."
+              : isDuePayments
+                ? "Search invoices..."
+                : "Search payments..."
+          }
           value={search}
           onChange={handleSearchChange}
           sx={{
@@ -397,7 +455,8 @@ const Payments = ({
             gap: 1
           }}
         >
-          {!isCompanyAshok && (
+
+          {(!isCompanyAshok || isDuePayments) && (
             <Autocomplete
               size="small"
               options={filteredCustomers}
@@ -416,59 +475,26 @@ const Payments = ({
               sx={{ width: 230, flexShrink: 0 }}
             />
           )}
-          {activeTab === "ALL" && (
-            <DatePicker
-              selected={dateValue}
-              showMonthYearPicker={true}
-              dateFormat="MMMM, YYYY"
-              onChange={handleDateChange}
-              withPortal={true}
-              customInput={true}
-            />
-          )}
 
-          {isCompanyAshok && (
-            <Button
-              variant="outlined"
-              className="outlinedCustomBtn"
-              startIcon={<FileUploadOutlinedIcon />}
-              onClick={() => setUploadDialogOpen(true)}
-            >
-              Upload Excel
-            </Button>
-          )}
 
-          {activeTab === "UPLOAD_HISTORY" && (
-            <Box sx={{ width: 180, flexShrink: 0 }}>
-              <FYSelect
-                value={financialYear}
-                setValue={setFinancialYear}
-              />
-            </Box>
-          )}
 
-          {
-            activeTab !== "UPLOAD_HISTORY" &&
-            <Button
-              variant="contained"
-              className="customBtn"
-              startIcon={<AddIcon />}
-              onClick={() => setAddPaymentOpen(true)}
-            >
-              Add Payment
-            </Button>
-          }
+
+
         </Box>
       </Box>
       <Box
         sx={{
           width: "100%",
           height: "calc(100dvh - 320px)",
-          minHeight: 450
+          minHeight: 450,
+          ...(isDuePayments && {
+            overflow: "hidden",
+            minWidth: 0
+          })
         }}
       >
         {
-          activeTab === "UPLOAD_HISTORY" ?
+          activeTab === "UPLOAD_HISTORY" ? (
             <UploadHistory
               financialYear={financialYear}
               uploadHistory={uploadHistory}
@@ -477,6 +503,22 @@ const Payments = ({
               getImportDetailsConnect={getImportDetailsConnect}
               getUploadHistoryConnect={getUploadHistoryConnect}
             />
+          ) : isDuePayments ? (
+            <DuePayments
+              company={company}
+              customerId={selectedCustomer?._id}
+              search={debouncedSearch}
+              vendorsList={vendorsList}
+              appConfig={appConfig}
+              getDuePaymentsConnect={getDuePaymentsConnect}
+              setDueSummary={setDueSummary}
+              setIsDueLoading={setIsDueLoading}
+              duePeriod={duePeriod}
+              refreshKey={dueRefreshKey}
+              dueDate={dueDate}
+              dueFinancialYear={dueFinancialYear}
+            />
+          )
             :
             <DataGrid
               rows={paymentsData || []}
@@ -506,10 +548,194 @@ const Payments = ({
 
   return (
     <div className="mt-2">
-      <HeroSection
-        pageTitle="Payment"
-        showButton={false}
-      />
+
+
+      <Box
+        sx={{
+          display: "flex",
+          flexDirection: {
+            xs: "column",
+            md: "row"
+          },
+          justifyContent: "space-between",
+          alignItems: {
+            xs: "stretch",
+            md: "center"
+          },
+          width: "100%",
+          gap: 2
+        }}
+      >
+        <HeroSection
+          pageTitle="Payment"
+          showButton={false}
+        />
+
+        <Box
+          sx={{
+            display: "flex",
+            gap: {
+              xs: 1.5,
+              md: 2
+            },
+            flexDirection: {
+              xs: "column-reverse",
+              md: "row"
+            },
+            alignItems: {
+              xs: "stretch",
+              md: "center"
+            },
+            width: {
+              xs: "100%",
+              md: "auto"
+            },
+            minWidth: 0
+          }}
+        >
+          {
+            showPeriodFilter &&
+            <ToggleButtonGroup
+              exclusive
+              size="small"
+              value={duePeriod}
+              onChange={(_, value) => {
+                if (value) setDuePeriod(value);
+              }}
+              sx={{
+                width: {
+                  xs: "100%",
+                  md: "auto"
+                },
+                height: 40,
+                p: "3px",
+                gap: "3px",
+                borderRadius: "10px",
+                backgroundColor: "#F1F5F9",
+                border: "1px solid #E2E8F0",
+
+                "& .MuiToggleButtonGroup-grouped": {
+                  flex: {
+                    xs: 1,
+                    md: "initial"
+                  },
+                  border: "none",
+                  borderRadius: "7px !important",
+                  margin: "0 !important",
+                  px: 2,
+                  fontSize: "12px",
+                  fontWeight: 600,
+                  textTransform: "none",
+                  color: "#64748B"
+                },
+
+                "& .MuiToggleButton-root.Mui-selected": {
+                  backgroundColor: "#FFFFFF",
+                  color: "#2563EB",
+                  boxShadow: "0 1px 4px rgba(0,0,0,0.10)"
+                },
+
+                "& .MuiToggleButton-root.Mui-selected:hover": {
+                  backgroundColor: "#FFFFFF"
+                }
+              }}
+            >
+              <ToggleButton value="MONTHLY">
+                Monthly
+              </ToggleButton>
+
+              <ToggleButton value="YEARLY">
+                Yearly
+              </ToggleButton>
+            </ToggleButtonGroup>
+          }
+
+          {showPeriodFilter && duePeriod === "MONTHLY" && (
+            <Box
+              sx={{
+                width: {
+                  xs: "100%",
+                  md: "auto"
+                },
+                "& .react-datepicker-wrapper": {
+                  width: "100%"
+                },
+                "& .react-datepicker__input-container": {
+                  width: "100%"
+                },
+                "& button, & input": {
+                  width: "100%"
+                }
+              }}
+            >
+              <DatePicker
+                selected={dueDate}
+                showMonthYearPicker={true}
+                dateFormat="MMMM, YYYY"
+                onChange={setDueDate}
+                withPortal={true}
+                customInput={true}
+              />
+            </Box>
+          )}
+
+          {(isUploadHistory || (showPeriodFilter && duePeriod === "YEARLY")) && (
+            <Box
+              sx={{
+                width: {
+                  xs: "100%",
+                  md: 180
+                },
+                flexShrink: 0,
+                "& .MuiFormControl-root": {
+                  width: "100%"
+                }
+              }}
+            >
+              <FYSelect
+                value={isUploadHistory ? financialYear : dueFinancialYear}
+                setValue={isUploadHistory ? setFinancialYear : setDueFinancialYear}
+              />
+            </Box>
+          )}
+
+          {isCompanyAshok && !isDuePayments && (
+            <Button
+              sx={{
+                width: {
+                  xs: "100%",
+                  md: "auto"
+                },
+                whiteSpace: "nowrap"
+              }}
+              variant="outlined"
+              className="outlinedCustomBtn"
+              startIcon={<FileUploadOutlinedIcon />}
+              onClick={() => setUploadDialogOpen(true)}
+            >
+              Upload Excel
+            </Button>
+          )}
+
+          {!isUploadHistory && (
+            <Button
+              sx={{
+                width: {
+                  xs: "100%",
+                  md: "auto"
+                },
+                whiteSpace: "nowrap"
+              }}
+              variant="contained"
+              className="customBtn"
+              startIcon={<AddIcon />}
+              onClick={() => setAddPaymentOpen(true)}
+            >
+              Add Payment
+            </Button>
+          )}
+        </Box>
+      </Box>
       <CompanyTabs
         value={company}
         renderContent={renderPayments}
@@ -539,7 +765,7 @@ const Payments = ({
         onClose={() => setAddPaymentOpen(false)}
         company={company}
         vendorsList={vendorsList}
-        onSuccess={fetchPayments}
+        onSuccess={handleAddPaymentSuccess}
         setSnackbar={setNotification}
         getInvoiceListConnect={getInvoiceListConnect}
         makePaymentEntryConnect={makePaymentEntryConnect}

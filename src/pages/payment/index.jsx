@@ -1,7 +1,7 @@
 import { connect } from "react-redux";
 import { bindActionCreators } from "redux";
 import Payment from "./component.jsx";
-import { deletePaymentEntry, getImportDetails, getPayment, getUploadHistory, updatePaymentStatus } from "../../store/payments/action.js";
+import { deletePayment, deletePaymentEntry, getDuePayments, getImportDetails, getPayment, getUploadHistory, updatePaymentStatus } from "../../store/payments/action.js";
 import { getInvoiceList, makePaymentEntry, uploadPaymentFile } from "../../store/invoice-form/action.js";
 
 const mapStateToProps = ({
@@ -20,7 +20,9 @@ const mapDispatchToProps = (dispatch) => bindActionCreators({
     getUploadHistoryConnect: getUploadHistory,
     getImportDetailsConnect: getImportDetails,
     getInvoiceListConnect: getInvoiceList,
-    makePaymentEntryConnect: makePaymentEntry
+    makePaymentEntryConnect: makePaymentEntry,
+    deletePaymentConnect: deletePayment,
+    getDuePaymentsConnect: getDuePayments
 }, dispatch);
 
 export default connect(mapStateToProps, mapDispatchToProps)(Payment);

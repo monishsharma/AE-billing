@@ -10,7 +10,13 @@ const saveData = (data) => ({
 
 
 export const getPayment = ({
-    company, month, year, status, search, customerId
+    company,
+    month,
+    year,
+    financialYear,
+    status,
+    search,
+    customerId
 }) => (dispatch) => {
 
     dispatch(
@@ -22,7 +28,13 @@ export const getPayment = ({
 
     return new Promise((resolve, reject) => {
         PaymentService.getPayment({
-            company, month, year, status, search, customerId
+            company,
+            month,
+            year,
+            financialYear,
+            status,
+            search,
+            customerId
         })
             .then((res) => {
                 dispatch(
@@ -135,3 +147,29 @@ export const getImportDetails = (payload, status) => () => {
             })
     })
 }
+
+export const deletePayment = (payload, status) => () => {
+    return new Promise((resolve, reject) => {
+        PaymentService.deletePayment(payload, status)
+            .then((res) => {
+                resolve(res.data);
+            })
+            .catch((err) => {
+                reject(err);
+                Swal.fire({
+                    icon: "error",
+                    text: err.error,
+                })
+            })
+    })
+}
+
+export const getDuePayments = (params) => async () => {
+    try {
+        const res = await PaymentService.getDuePayments(params);
+
+        return res.data;
+    } catch (error) {
+        throw error;
+    }
+};

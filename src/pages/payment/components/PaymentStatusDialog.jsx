@@ -28,7 +28,12 @@ const PaymentStatusDialog = ({
 
     const { payment, status } = paymentAction;
     const isPdc = payment.status === "PDC_RECEIVED";
-const isCheque = payment.mode === "cheque";
+    const isCheque = payment.mode === "cheque";
+    const invoiceCount = payment.invoices?.length || 0;
+    const invoiceText =
+        invoiceCount === 1
+            ? "the associated invoice"
+            : `all ${invoiceCount} associated invoices`;
 
     const isClearing = status === "CLEARED";
     const isRemoving = status === "REMOVE";
@@ -55,8 +60,8 @@ const isCheque = payment.mode === "cheque";
 
     const description = isRemoving
         ? isPdc
-            ? "This PDC entry will be permanently removed and the associated invoice will be restored to unpaid status."
-            : "This payment will be permanently removed, the received payment totals will be updated, and the associated invoice will be restored to unpaid status."
+            ? `This PDC entry will be permanently removed and ${invoiceText} will be restored to unpaid status.`
+            : `This payment will be permanently removed, the received payment totals will be updated, and ${invoiceText} will be restored to unpaid status.`
         : isClearing
             ? "Associated invoices will be marked as paid and the received amount will be updated."
             : "Associated invoices will be marked as unpaid and the payment will return to the PDC listing.";

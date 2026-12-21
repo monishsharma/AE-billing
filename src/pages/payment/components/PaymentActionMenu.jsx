@@ -35,9 +35,13 @@ const PaymentActionMenu = ({
 
     const isCleared = payment.status === "CLEARED";
 
+    const isManualPayment =
+        payment.source === "MANUAL" && !payment.importId;
+
     const canRemove =
-        (isPdc || (isCleared && !canRevert)) &&
-        payment.invoices?.length === 1;
+        isManualPayment &&
+        (isPdc || isCleared) &&
+        payment.invoices?.length > 0;
 
     const canClear = isPdc && payment.mode === "cheque";
 
