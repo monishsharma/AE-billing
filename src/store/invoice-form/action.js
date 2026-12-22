@@ -2,6 +2,7 @@ import  Types from './actionTypes';
 import {BillingService, PaymentService} from "../../services"
 import {TransactionService} from "../../services"
 import Swal from 'sweetalert2';
+import { getNotifications } from '../notifications/action';
 
 const setData = ({data}) => ({
     type: Types.SET_FORM,
@@ -269,10 +270,16 @@ const recordTransaction = (payload) => () => {
 }
 
 
-const makePaymentEntry= (payload) => () => {
+const makePaymentEntry= (payload) => (dispatch) => {
     return new Promise((resolve, reject) => {
         PaymentService.makePaymentEntry(payload)
         .then((res) => {
+            if (
+                    payload.company === "PADMA" &&
+                    payload.mode === "cheque"
+                ) {
+                    dispatch(getNotifications());
+                }
             resolve(res.data);
         })
         .catch((err) => {

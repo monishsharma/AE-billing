@@ -24,7 +24,7 @@ import CardV2 from "../../components/card-v2";
 import CompanyTabs from "../../components/company-tabs";
 import DatePicker from "../../shared/components/date-picker/custom-input";
 import { COMPANY_TYPE } from "../../constants/app-constant";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import HeroSection from "../../components/hero-section";
 import { DataGrid } from "@mui/x-data-grid";
 import { getColumns } from "./column.jsx";
@@ -39,6 +39,7 @@ import { debounce } from "../../helpers/debounce.js";
 import CloseIcon from "@mui/icons-material/Close";
 import DuePayments from "./components/duePayments";
 import { formatAmount } from "../../helpers/price-formatter.js";
+import moment from "moment";
 
 
 const Payments = ({
@@ -70,6 +71,8 @@ const Payments = ({
     severity: "success"
   });
 
+  const isCompanyAshok = company === COMPANY_TYPE.ASHOK;
+
   const [isRemoving, setIsRemoving] = useState(false);
   const [financialYear, setFinancialYear] = useState(() => {
     const now = new Date();
@@ -79,17 +82,47 @@ const Payments = ({
       : now.getFullYear() - 1;
   });
 
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  const requestedTab = searchParams.get("tab");
+
+  const validTabs = [
+    PAYMENT_TABS.ALL,
+    "DUE_PAYMENT",
+    isCompanyAshok ? "UPLOAD_HISTORY" : "PDC"
+  ];
+
+  const activeTab = validTabs.includes(requestedTab)
+    ? requestedTab
+    : PAYMENT_TABS.ALL;
+
+  const setActiveTab = (tab) => {
+    setSearchParams((prev) => {
+      const params = new URLSearchParams(prev);
+
+      if (tab === PAYMENT_TABS.ALL) {
+        params.delete("tab");
+      } else {
+        params.set("tab", tab);
+      }
+
+      params.delete("filter");
+
+      return params;
+    });
+  };
+
+
+
   const isPaymentSubmitting = isSubmitting || isRemoving;
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [uploadDialogOpen, setUploadDialogOpen] = useState(false);
   const [selectedPayment, setSelectedPayment] = useState(null);
-  const [activeTab, setActiveTab] = useState(PAYMENT_TABS.ALL);
   const [search, setSearch] = useState("");
   const [selectedCustomer, setSelectedCustomer] = useState(null);
   const [addPaymentOpen, setAddPaymentOpen] = useState(false);
   const [dueSummary, setDueSummary] = useState({});
   const [isDueLoading, setIsDueLoading] = useState(true);
-  const isCompanyAshok = company === COMPANY_TYPE.ASHOK;
   const [duePeriod, setDuePeriod] = useState("MONTHLY");
   const [dueRefreshKey, setDueRefreshKey] = useState(0);
 
@@ -100,6 +133,28 @@ const Payments = ({
       ? new Date().getFullYear()
       : new Date().getFullYear() - 1
   );
+
+  const requestedPdcFilter = searchParams.get("filter");
+
+  const pdcFilter =
+    activeTab === "PDC" &&
+      ["TODAY", "OVERDUE", "UPCOMING"].includes(requestedPdcFilter)
+      ? requestedPdcFilter
+      : "ALL";
+
+  const setPdcFilter = (filter) => {
+    setSearchParams((prev) => {
+      const params = new URLSearchParams(prev);
+
+      if (filter === "ALL") {
+        params.delete("filter");
+      } else {
+        params.set("filter", filter);
+      }
+
+      return params;
+    });
+  };
 
   const isDuePayments = activeTab === "DUE_PAYMENT";
   const isUploadHistory = activeTab === "UPLOAD_HISTORY";
@@ -271,7 +326,6 @@ const Payments = ({
     setSelectedCustomer(null);
     setSearch("");
     setDebouncedSearch("");
-    setActiveTab("ALL");
 
     navigate(`/payment/${newValue}`);
   };
@@ -286,82 +340,116 @@ const Payments = ({
     await fetchPayments();
   };
 
+  const filteredPayments = React.useMemo(() => {
+    const rows = paymentsData || [];
+
+    if (activeTab !== "PDC" || pdcFilter === "ALL") {
+      return rows;
+    }
+
+    const today = moment()
+      .utcOffset(330)
+      .format("YYYY-MM-DD");
+
+    return rows.filter((payment) => {
+      if (!payment.paymentDate) return false;
+
+      const date = moment(payment.paymentDate)
+        .utcOffset(330)
+        .format("YYYY-MM-DD");
+
+      switch (pdcFilter) {
+        case "TODAY":
+          return date === today;
+
+        case "OVERDUE":
+          return date < today;
+
+        case "UPCOMING":
+          return date > today;
+
+        default:
+          return true;
+      }
+    });
+  }, [paymentsData, activeTab, pdcFilter]);
+
 
   const renderPayments = () => (
     <Box sx={{ py: 2 }}>
 
       {/* Summary Cards */}
-      {!isUploadHistory  &&
-      <Box
-        sx={{
-          display: "grid",
-          gridTemplateColumns: {
-            xs: "repeat(1, minmax(0, 1fr))",
-            sm: "repeat(2, minmax(0, 1fr))",
-            lg: `repeat(${summaryCards.length}, minmax(0, 1fr))`
-          },
-          gap: 2,
-          mb: 3
-        }}
-      >
-        {summaryCards.map((card, index) => (
-          <Box
-            key={card.label}
-            onClick={
-              card.targetTab
-                ? () => setActiveTab(card.targetTab)
-                : undefined
-            }
-            sx={{
-              minWidth: 0,
-              ...(card.targetTab && {
-                cursor: "pointer",
-                transition: "transform 0.2s ease, box-shadow 0.2s ease",
-                borderRadius: "14px",
-                "&:hover": {
-                  transform: "translateY(-2px)",
-                  boxShadow: "0 4px 12px rgba(0, 0, 0, 0.08)"
-                }
-              })
-            }}
-          >
-            <Tooltip
-              title={
-                card.showCurrency !== false &&
-                  typeof card.amount === "number"
-                  ? card.amount.toLocaleString("en-IN", {
-                    style: "currency",
-                    currency: "INR"
-                  })
-                  : ""
+      {!isUploadHistory &&
+        <Box
+          sx={{
+            display: "grid",
+            gridTemplateColumns: {
+              xs: "repeat(1, minmax(0, 1fr))",
+              sm: "repeat(2, minmax(0, 1fr))",
+              lg: `repeat(${summaryCards.length}, minmax(0, 1fr))`
+            },
+            gap: 2,
+            mb: 3
+          }}
+        >
+          {summaryCards.map((card, index) => (
+            <Box
+              key={card.label}
+              onClick={
+                card.targetTab
+                  ? () => setActiveTab(card.targetTab)
+                  : undefined
               }
-              arrow
-              placement="top"
+              sx={{
+                minWidth: 0,
+                ...(card.targetTab && {
+                  cursor: "pointer",
+                  transition: "transform 0.2s ease, box-shadow 0.2s ease",
+                  borderRadius: "14px",
+                  "&:hover": {
+                    transform: "translateY(-2px)",
+                    boxShadow: "0 4px 12px rgba(0, 0, 0, 0.08)"
+                  }
+                })
+              }}
             >
-              <Box sx={{ minWidth: 0 }}>
-                <CardV2
-                  key={card.label}
-                  index={index}
-                  title={card.label}
-                  value={formatAmount(card.amount)}
+              <Tooltip
+                title={
+                  card.showCurrency !== false &&
+                    typeof card.amount === "number"
+                    ? card.amount.toLocaleString("en-IN", {
+                      style: "currency",
+                      currency: "INR"
+                    })
+                    : ""
+                }
+                arrow
+                placement="top"
+              >
+                <Box sx={{ minWidth: 0 }}>
+                  <CardV2
+                    key={card.label}
+                    index={index}
+                    title={card.label}
+                    value={formatAmount(card.amount)}
 
-                  isLoading={isDuePayments ? isDueLoading : isLoading}
+                    isLoading={isDuePayments ? isDueLoading : isLoading}
 
-                  showCurrency={card.showCurrency ?? true}
-                  bgColor={card.bgColor}
-                  cardIcon={card.icon}
-                  iconColor={card.iconColor}
-                  cardIconBgColor={card.iconBGColor}
-                  spanText={card.spanText}
-                  showGrowth={false}
-                />
-              </Box>
-            </Tooltip>
+                    showCurrency={card.showCurrency ?? true}
+                    bgColor={card.bgColor}
+                    cardIcon={card.icon}
+                    iconColor={card.iconColor}
+                    cardIconBgColor={card.iconBGColor}
+                    spanText={card.spanText}
+                    showGrowth={false}
+                  />
+                </Box>
+              </Tooltip>
 
-          </Box>
+            </Box>
 
-        ))}
-      </Box>
+          ))}
+        </Box>
       }
 
       {/* Payment Tabs */}
@@ -410,43 +498,80 @@ const Payments = ({
           mb: 2
         }}
       >
-        <TextField
-          size="small"
-          placeholder={
-            activeTab === "UPLOAD_HISTORY"
-              ? "Search files..."
-              : isDuePayments
-                ? "Search invoices..."
-                : "Search payments..."
-          }
-          value={search}
-          onChange={handleSearchChange}
-          sx={{
-            width: {
-              xs: "100%",
-              sm: 280
+        {activeTab === "PDC" ? (
+          <ToggleButtonGroup
+            value={pdcFilter}
+            exclusive
+            size="small"
+            onChange={(_, value) => {
+              if (value) setPdcFilter(value);
+            }}
+            sx={{
+              width: { xs: "100%", sm: "auto" },
+              "& .MuiToggleButton-root": {
+                px: { xs: 1, sm: 2 },
+                py: 0.8,
+                fontSize: 12,
+                fontWeight: 500,
+                textTransform: "none",
+                whiteSpace: "nowrap",
+                flex: { xs: 1, sm: "initial" },
+                "&.Mui-selected": {
+                  bgcolor: "#EFF6FF",
+                  color: "#2563EB",
+                  fontWeight: 600,
+                  "&:hover": {
+                    bgcolor: "#DBEAFE"
+                  }
+                }
+              }
+            }}
+          >
+            <ToggleButton value="ALL">All</ToggleButton>
+            <ToggleButton value="TODAY">Due Today</ToggleButton>
+            <ToggleButton value="OVERDUE">Overdue</ToggleButton>
+            <ToggleButton value="UPCOMING">Upcoming</ToggleButton>
+          </ToggleButtonGroup>
+        ) : (
+          <TextField
+            size="small"
+            placeholder={
+              activeTab === "UPLOAD_HISTORY"
+                ? "Search files..."
+                : isDuePayments
+                  ? "Search invoices..."
+                  : "Search payments..."
             }
-          }}
-          InputProps={{
-            startAdornment: (
-              <InputAdornment position="start">
-                <SearchIcon fontSize="small" />
-              </InputAdornment>
-            ),
-            endAdornment: search ? (
-              <InputAdornment position="end">
-                <IconButton
-                  size="small"
-                  aria-label="Clear search"
-                  onClick={() => handleSearchChange("")}
-                  edge="end"
-                >
-                  <CloseIcon fontSize="small" />
-                </IconButton>
-              </InputAdornment>
-            ) : null
-          }}
-        />
+            value={search}
+            onChange={handleSearchChange}
+            sx={{
+              width: {
+                xs: "100%",
+                sm: 280
+              }
+            }}
+            InputProps={{
+              startAdornment: (
+                <InputAdornment position="start">
+                  <SearchIcon fontSize="small" />
+                </InputAdornment>
+              ),
+              endAdornment: search ? (
+                <InputAdornment position="end">
+                  <IconButton
+                    size="small"
+                    aria-label="Clear search"
+                    onClick={() => handleSearchChange("")}
+                    edge="end"
+                  >
+                    <CloseIcon fontSize="small" />
+                  </IconButton>
+                </InputAdornment>
+              ) : null
+            }}
+          />
+        )}
+
 
 
         <Box
@@ -481,15 +606,14 @@ const Payments = ({
 
 
 
-
         </Box>
       </Box>
       <Box
         sx={{
           width: "100%",
           height: isUploadHistory
-    ? "calc(100dvh - 190px)"
-    : "calc(100dvh - 320px)",
+            ? "calc(100dvh - 190px)"
+            : "calc(100dvh - 320px)",
           minHeight: 450,
           ...(isDuePayments && {
             overflow: "hidden",
@@ -525,7 +649,7 @@ const Payments = ({
           )
             :
             <DataGrid
-              rows={paymentsData || []}
+              rows={filteredPayments}
               columns={columns}
               getRowId={(row) => row._id}
               loading={isLoading}

@@ -1,6 +1,5 @@
-
-import React, { useState } from "react";
-import { useSelector } from "react-redux";
+import React, { useState, useEffect } from "react";
+import { useSelector, useDispatch } from "react-redux";
 
 import {
     Avatar,
@@ -16,9 +15,12 @@ import MenuIcon from "@mui/icons-material/Menu";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import SettingsOutlinedIcon from "@mui/icons-material/SettingsOutlined";
 import LogoutOutlinedIcon from "@mui/icons-material/LogoutOutlined";
-import { useDispatch } from 'react-redux';
+
 import { useNavigate } from "react-router-dom";
 import { logoutUser } from "../../store/auth/action";
+
+import NotificationBell from "../../shared/components/notificationBell";
+import { getNotifications } from "../../store/notifications/action";
 
 const getAvatarInitials = (name = "") => {
     const words = name.trim().split(/\s+/).filter(Boolean);
@@ -30,22 +32,61 @@ const getAvatarInitials = (name = "") => {
         : `${words[0][0]}${words[words.length - 1][0]}`.toUpperCase();
 };
 
-const TopBar = ({
-    onMenuClick
-}) => {
+const TopBar = ({ onMenuClick }) => {
 
     const dispatch = useDispatch();
     const Navigate = useNavigate();
+
     const { user } = useSelector((state) => state.auth);
+
+    const {
+        notifications,
+        total,
+        isLoading,
+        error
+    } = useSelector((state) => state.notifications);
+
     const [anchorEl, setAnchorEl] = useState(null);
 
     const name = user?.displayName || user?.email || "User";
+
+    // Fetch global notifications
+    useEffect(() => {
+        if (!user) return;
+
+        const refreshNotifications = () => {
+            if (document.visibilityState === "visible") {
+                dispatch(getNotifications());
+            }
+        };
+
+        // Initial fetch
+        refreshNotifications();
+
+        // Refresh every 5 minutes
+        const interval = setInterval(
+            refreshNotifications,
+            5 * 60 * 1000
+        );
+
+        // Refresh when the browser regains focus
+        window.addEventListener("focus", refreshNotifications);
+
+        return () => {
+            clearInterval(interval);
+
+            window.removeEventListener(
+                "focus",
+                refreshNotifications
+            );
+        };
+    }, [dispatch, user]);
 
     const closeMenu = () => setAnchorEl(null);
 
     const handleLogout = () => {
         dispatch(logoutUser());
-    }
+    };
 
     return (
         <Box
@@ -67,30 +108,53 @@ const TopBar = ({
                 <MenuIcon />
             </IconButton>
 
-            <IconButton
-                onClick={(e) => setAnchorEl(e.currentTarget)}
+            {/* Right section */}
+            <Box
                 sx={{
-                    borderRadius: 2,
-                    px: 1,
-                    gap: 0.5,
-                    cursor: "pointer",
-                    "&:hover": { bgcolor: "#f5f5f5" },
+                    display: "flex",
+                    alignItems: "center",
+                    gap: { xs: 0.5, sm: 1.5 },
+                    flexShrink: 0
                 }}
             >
-                <Avatar
+                <NotificationBell
+                    notifications={notifications}
+                    total={total}
+                    isLoading={isLoading}
+                    error={error}
+                />
+
+                <IconButton
+                    onClick={(e) => setAnchorEl(e.currentTarget)}
                     sx={{
-                        width: 30,
-                        height: 30,
-                        bgcolor: "#252525",
-                        fontSize: 12,
-                        fontWeight: 600,
+                        borderRadius: 2,
+                        px: 1,
+                        py: 0.5,
+                        gap: 0.5,
+                        cursor: "pointer",
+                        "&:hover": { bgcolor: "#f5f5f5" },
                     }}
                 >
-                    {getAvatarInitials(name)}
-                </Avatar>
+                    <Avatar
+                        sx={{
+                            width: 30,
+                            height: 30,
+                            bgcolor: "#252525",
+                            fontSize: 12,
+                            fontWeight: 600,
+                        }}
+                    >
+                        {getAvatarInitials(name)}
+                    </Avatar>
 
-                <ExpandMoreIcon sx={{ fontSize: 19, color: "#777" }} />
-            </IconButton>
+                    <ExpandMoreIcon
+                        sx={{
+                            fontSize: 19,
+                            color: "#777"
+                        }}
+                    />
+                </IconButton>
+            </Box>
 
             <Menu
                 anchorEl={anchorEl}
@@ -117,8 +181,11 @@ const TopBar = ({
                 }}
             >
                 <Box sx={{ px: 2, py: 1.8 }}>
-
-                    <Typography fontSize={14} color="text.primary" fontWeight={800}>
+                    <Typography
+                        fontSize={14}
+                        color="text.primary"
+                        fontWeight={800}
+                    >
                         {user?.email}
                     </Typography>
                 </Box>
@@ -133,11 +200,14 @@ const TopBar = ({
                     sx={{ py: 1.2, fontSize: 13 }}
                 >
                     <SettingsOutlinedIcon
-                        sx={{ fontSize: 19, mr: 1.5, color: "#777" }}
+                        sx={{
+                            fontSize: 19,
+                            mr: 1.5,
+                            color: "#777"
+                        }}
                     />
                     Settings
                 </MenuItem>
-
 
                 <MenuItem
                     onClick={() => {

@@ -1,6 +1,7 @@
 import Swal from "sweetalert2";
 import Types from "./actionTypes";
 import { PaymentService } from "../../services";
+import { getNotifications } from "../notifications/action";
 
 const saveData = (data) => ({
     type: Types.SAVE_DATA,
@@ -76,6 +77,7 @@ export const updatePaymentStatus = ({ paymentId, status }) => (dispatch) => {
             dispatch(saveData({
                 isSubmitting: false
             }));
+            dispatch(getNotifications());
 
             return res.data;
         })
@@ -94,6 +96,8 @@ export const deletePaymentEntry = (payload, status) => () => {
     return new Promise((resolve, reject) => {
         PaymentService.deletePaymentEntry(payload, status)
             .then((res) => {
+                dispatch(getNotifications());
+
                 resolve(res.data);
             })
             .catch((err) => {
@@ -152,6 +156,7 @@ export const deletePayment = (payload, status) => () => {
     return new Promise((resolve, reject) => {
         PaymentService.deletePayment(payload, status)
             .then((res) => {
+                dispatch(getNotifications());
                 resolve(res.data);
             })
             .catch((err) => {
