@@ -39,6 +39,7 @@ import { debounce } from "../../helpers/debounce.js";
 import CloseIcon from "@mui/icons-material/Close";
 import DuePayments from "./components/duePayments";
 import { formatAmount } from "../../helpers/price-formatter.js";
+import PdcClearanceBanner from "./components/PdcClearanceBanner.jsx";
 import moment from "moment";
 
 
@@ -54,7 +55,8 @@ const Payments = ({
   getInvoiceListConnect,
   makePaymentEntryConnect,
   deletePaymentConnect,
-  getDuePaymentsConnect
+  getDuePaymentsConnect,
+  notfications
 }) => {
 
   const navigate = useNavigate();
@@ -451,6 +453,29 @@ const Payments = ({
           ))}
         </Box>
       }
+
+      {!isCompanyAshok &&
+        activeTab !== "PDC" &&
+        !isLoading && (
+          <PdcClearanceBanner
+            summary={summary}
+            onViewCheques={() => {
+              setSearchParams(prev => {
+                const params = new URLSearchParams(prev);
+
+                params.set("tab", "PDC");
+                params.set(
+                  "filter",
+                  summary.overdueChequeCount > 0
+                    ? "OVERDUE"
+                    : "TODAY"
+                );
+
+                return params;
+              });
+            }}
+          />
+        )}
 
       {/* Payment Tabs */}
       <Tabs
