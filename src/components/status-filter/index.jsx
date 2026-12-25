@@ -19,7 +19,7 @@ const StatusFilter = ({
                 flexShrink: 0,
                 width: {
                     xs: "100%",
-                    sm: width
+                    md: width
                 },
             }}
             size={size}

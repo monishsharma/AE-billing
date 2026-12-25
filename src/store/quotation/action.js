@@ -112,10 +112,6 @@ const setApiData = ({data}) => ({
           })
           .catch((err) => {
               reject(err);
-              Swal.fire({
-                  icon: "error",
-                  text: err.error,
-              })
           })
       })
   }

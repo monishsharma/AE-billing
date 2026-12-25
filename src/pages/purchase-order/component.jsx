@@ -256,7 +256,7 @@ const PurchaseOrder = ({
                     alignItems: "center",
                     flexDirection: {
                         xs: "column",
-                        sm: "row"
+                        md: "row"
                     },
                     gap: 2
                 }}
@@ -271,11 +271,11 @@ const PurchaseOrder = ({
                     alignItems: "center",
                     flexDirection: {
                         xs: "column",
-                        sm: "row"
+                        md: "row"
                     },
                     width: {
                         xs: "100%",
-                        sm: "auto"
+                        md: "auto"
                     }
                 }}
                 >

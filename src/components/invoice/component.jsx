@@ -7,7 +7,7 @@ import TextField from "@mui/material/TextField";
 import Swal from "sweetalert2";
 import { toast, Bounce } from "react-toastify";
 import AddIcon from "@mui/icons-material/Add";
-import { useOutletContext } from "react-router-dom";
+import InvoiceDownloadDialog from "../../shared/components/InvoiceDownloadDialog";
 import { debounce } from "../../helpers/debounce";
 const DataGrid = React.lazy(() =>
     import('@mui/x-data-grid').then(m => ({ default: m.DataGrid }))
@@ -19,9 +19,10 @@ import { downloadFile } from "../../helpers/file-downloader";
 import HeroSection from "../hero-section";
 import ClearInputAdorment from "../../shared/components/clear-input-adorment";
 import DatePicker from "../../shared/components/date-picker/custom-input";
-import { REPORT_BTN } from "./constant";
+import { INVOICE_DOWNLOAD_OPTIONS, REPORT_BTN } from "./constant";
 import PaginationToolbar from "../../shared/components/pagination";
 import InvoicePaymentHistory from "./components/InvoicePaymentHistory";
+import PdfDownloadDialog from "../../shared/components/InvoiceDownloadDialog";
 
 const Invoice = ({
     config,
@@ -48,6 +49,7 @@ const Invoice = ({
         page: 0,
         pageSize: 10,
     });
+    const [downloadInvoice, setDownloadInvoice] = useState(null);
     const [dateValue, setDateValue] = useState(new Date());
     const [btnLoading, setBtnLoading] = useState(false);
     const [runEffect, setRunEffect] = useState(false);
@@ -150,105 +152,8 @@ const Invoice = ({
 
     const handleDownloadClick = async (e, row) => {
         e.stopPropagation();
-
-        const result = await Swal.fire({
-            title: "Download Invoice",
-            text: "Which invoice would you like to download?",
-            icon: "question",
-            showDenyButton: true,
-            showCancelButton: true,
-
-            confirmButtonText: "Original",
-            denyButtonText: "Duplicate",
-
-            confirmButtonColor: "#00e676",
-            denyButtonColor: "#2196f3",
-        });
-
-        if (result.isConfirmed) {
-            handleDownload(e, row, true); // Original
-        }
-
-        if (result.isDenied) {
-            handleDownload(e, row, false); // Duplicate
-        }
+        setDownloadInvoice(row);
     };
-
-    const handleDownload = React.useCallback(async (e, row, downloadOriginal = false) => {
-        e.stopPropagation(); // prevent triggering row click
-
-        const payload = {
-            downloadOriginal,
-            id: row._id,
-        };
-
-        let toastId = new Date().getTime();
-
-        showToast({
-            type: "info",
-            text: downloadOriginal ? "Preparing original invoice..." : "Preparing duplicate invoice...",
-            autoClose: false,
-            closeButton: false,
-            progress: 0,
-            theme: "dark",
-            toastId: toastId,
-        });
-
-        try {
-            //   setIsLoading(true);
-            const pdfResponse = await getBillPdfConnect(payload, {
-                responseType: "blob",
-                headers: {
-                    Accept: "application/pdf",
-                },
-                onDownloadProgress: (progressEvent) => {
-                    if (progressEvent.lengthComputable) {
-                        const percent = Math.round(
-                            (progressEvent.loaded * 100) / progressEvent.total
-                        );
-
-                        // Show or update the toast
-                        if (!toastId) {
-                            toastId = toast.info(`Downloading... ${percent}%`, {
-                                progress: percent / 100,
-                                autoClose: false,
-                                closeButton: false,
-                                theme: "dark",
-                                transition: Bounce,
-                                toastId: toastId, // consistent ID to update the same toast
-                            });
-                        } else {
-                            toast.update("download-toast", {
-                                render: `Downloading... ${percent}%`,
-                                progress: percent / 100,
-                                theme: "dark",
-                                transition: Bounce,
-                            });
-                        }
-                    }
-                },
-            });
-
-            downloadFile(pdfResponse);
-
-            //   setIsLoading(false);
-            toast.update(toastId, {
-                render: "Download complete!",
-                type: "success",
-                autoClose: 5000,
-                progress: undefined,
-            });
-        } catch (pdfErr) {
-            console.error("PDF generation error", pdfErr);
-            // remove toast on error
-            toast.dismiss(toastId);
-            Swal.fire({
-                icon: "error",
-                text: "Failed to generate PDF",
-            });
-            setIsLoading(false);
-        }
-    }, [getBillPdfConnect, showToast, setIsLoading]);
 
     const handleOpenPaymentModal = React.useCallback((invoice) => {
         setSelectedInvoice(invoice);
@@ -427,7 +332,7 @@ const Invoice = ({
         value: company,
         vendorsList,
         handleViewPaymentHistory
-    }), [handleDownload, chekboxhandler, company, vendorsList]);
+    }), [chekboxhandler, company, vendorsList]);
 
     const renderInvoices = () => (
         <>
@@ -527,11 +432,11 @@ const Invoice = ({
                     display: "flex",
                     flexDirection: {
                         xs: "column",
-                        sm: "row",
+                        md: "row",
                     },
                     width: {
                         xs: "100%",
-                        sm: "100%"
+                        md: "100%"
                     },
                     justifyContent: "space-between",
                     alignItems: "center",
@@ -544,22 +449,22 @@ const Invoice = ({
                         display: "flex",
                         flexDirection: {
                             xs: "column-reverse",
-                            sm: "row",
+                            md: "row",
                         },
                         width: {
                             xs: "100%",
-                            sm: "auto",
+                            md: "auto",
                         },
                         pt: {
                             xs: 1,
-                            sm: 0
+                            md: 0
                         }
                     }}
                 >
                     <Box className={`m-1`} sx={{
                         width: {
                             xs: "100%",
-                            sm: "auto",
+                            md: "auto",
                         }
                     }}  >
                         <TextField
@@ -574,7 +479,7 @@ const Invoice = ({
                                 },
                                 width: {
                                     xs: "100%",
-                                    sm: "auto",
+                                    md: "auto",
                                 },
 
                             }}
@@ -597,7 +502,7 @@ const Invoice = ({
                     <Box className={`m-1`} sx={{
                         width: {
                             xs: "100%",
-                            sm: "auto",
+                            md: "auto",
                         },
                     }}  >
                         <DatePicker
@@ -614,7 +519,7 @@ const Invoice = ({
                             display: "flex",
                             width: {
                                 xs: "100%",
-                                sm: "auto",
+                                md: "auto",
                             }
                         }}
                     >
@@ -627,7 +532,7 @@ const Invoice = ({
                                         sx={{
                                             width: {
                                                 xs: "100%",
-                                                sm: "auto",
+                                                md: "auto",
                                             }
                                         }}
                                     >
@@ -677,6 +582,23 @@ const Invoice = ({
                 }}
                 invoice={paymentHistoryInvoice}
                 getInvoicePaymentsConnect={getInvoicePaymentsConnect}
+            />
+            <PdfDownloadDialog
+                open={Boolean(downloadInvoice)}
+                onClose={() => setDownloadInvoice(null)}
+                title="Download invoice"
+                documentNo={downloadInvoice?.invoiceDetail?.invoiceNO}
+                options={INVOICE_DOWNLOAD_OPTIONS}
+                onDownload={(value, config) =>
+                    getBillPdfConnect(
+                        {
+                            id: downloadInvoice._id,
+                            downloadOriginal: value
+                        },
+                        config
+                    )
+                }
+                onSaveFile={downloadFile}
             />
         </React.Fragment>
     );

@@ -15,6 +15,8 @@ import { ButtonGroup } from '@mui/material';
 import PoTypeFilter from '../../components/potype-filter';
 import HeroSection from '../../components/hero-section';
 import PaginationToolbar from '../../shared/components/pagination';
+import PdfDownloadDialog from '../../shared/components/InvoiceDownloadDialog';
+import { downloadFile } from '../../helpers/file-downloader';
 
 const Quotation = ({
     config,
@@ -28,6 +30,7 @@ const Quotation = ({
     const { vendorsList } = config || {};
     const Navigate = useNavigate();
     const { company } = useParams();
+    const [downloadInvoice, setDownloadInvoice] = useState(null);
     const [quotationList, setQuotationList] = useState([])
     const [isLoading, setIsLoading] = useState(true);
     const [poType, setPoType] = useState(FILTER_OPTION[0])
@@ -100,89 +103,9 @@ const Quotation = ({
         Navigate(`/edit/quotation/${row._id}`);
     }
 
-    const downloadQuotation = useCallback(async (e, row) => {
-
-        const payload = {
-            id: row._id,
-        };
-
-        let toastId = new Date().getTime();
-
-        showToast({
-            type: "info",
-            text: "Preparing download...",
-            autoClose: false,
-            closeButton: false,
-            progress: 0,
-            theme: "dark",
-            toastId: toastId,
-        });
-
-        try {
-            //   setIsLoading(true);
-            const pdfResponse = await getQuotationPdfConnect(payload, {
-                responseType: "blob",
-                headers: {
-                    Accept: "application/pdf",
-                },
-                onDownloadProgress: (progressEvent) => {
-                    if (progressEvent.lengthComputable) {
-                        const percent = Math.round(
-                            (progressEvent.loaded * 100) / progressEvent.total
-                        );
-
-                        // Show or update the toast
-                        if (!toastId) {
-                            toastId = toast.info(`Downloading... ${percent}%`, {
-                                progress: percent / 100,
-                                autoClose: false,
-                                closeButton: false,
-                                theme: "dark",
-                                transition: Bounce,
-                                toastId: toastId, // consistent ID to update the same toast
-                            });
-                        } else {
-                            toast.update("download-toast", {
-                                render: `Downloading... ${percent}%`,
-                                progress: percent / 100,
-                                theme: "dark",
-                                transition: Bounce,
-                            });
-                        }
-                    }
-                },
-            });
-
-            const contentDisposition = pdfResponse.headers["content-disposition"];
-            const match = contentDisposition?.match(/filename="?(.+)"?/);
-            const filename = match?.[1] || "Quotation.pdf";
-
-            const blob = new Blob([pdfResponse.data], { type: "application/pdf" });
-            const fileURL = URL.createObjectURL(blob);
-
-            const link = document.createElement("a");
-            link.href = fileURL;
-            link.download = filename;
-            document.body.appendChild(link);
-            link.click();
-            document.body.removeChild(link);
-
-            //   setIsLoading(false);
-            toast.update(toastId, {
-                render: "Download complete!",
-                type: "success",
-                autoClose: 2000,
-                progress: undefined,
-            });
-        } catch (pdfErr) {
-            console.error("PDF generation error", pdfErr);
-            Swal.fire({
-                icon: "error",
-                text: "Failed to generate PDF",
-            });
-            setIsLoading(false);
-        }
-    }, [getQuotationPdfConnect, showToast]);
+    const downloadQuotation = (e, row) => {
+        setDownloadInvoice(row);
+    };
 
     const makeQuotationCopy = (e, row) => {
         Swal.fire({
@@ -239,7 +162,7 @@ const Quotation = ({
 
     const renderContent = () => {
         return (
-            <Box sx={{width: "100%", overflow: "hidden"}}>
+            <Box sx={{ width: "100%", overflow: "hidden" }}>
                 <DataGrid
                     rows={isLoading ? [] : quotationList}
                     getRowId={(row) => row._id}
@@ -262,7 +185,7 @@ const Quotation = ({
                         cursor: 'pointer',
                     }}
                     slotProps={{
-                         loadingOverlay: {
+                        loadingOverlay: {
                             variant: 'skeleton',
                             noRowsVariant: 'skeleton',
                         },
@@ -277,7 +200,7 @@ const Quotation = ({
                             },
                         }
                     }
-                showToolbar
+                    showToolbar
                 />
             </Box>
         )
@@ -285,6 +208,21 @@ const Quotation = ({
 
     return (
         <div>
+            <PdfDownloadDialog
+                open={Boolean(downloadInvoice)}
+                onClose={() => setDownloadInvoice(null)}
+                title="Download Quotation"
+                documentNo={downloadInvoice?.quotationDetail?.quotationNo}
+                onDownload={(value, config) =>
+                    getQuotationPdfConnect(
+                        {
+                            id: downloadInvoice._id,
+                        },
+                        config
+                    )
+                }
+                onSaveFile={downloadFile}
+            />
             <HeroSection
                 pageTitle="Quotation"
                 btnText="New Quotation"
@@ -298,6 +236,7 @@ const Quotation = ({
                     },
                     width: {
                         xs: "100%",
+                        sm: "100%"
                     },
                     justifyContent: "space-between",
                     alignItems: "center",

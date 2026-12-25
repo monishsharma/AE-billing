@@ -2,9 +2,9 @@ import React from "react";
 import { Typography, Chip } from "@mui/material";
 import moment from "moment";
 
-export const getColumns = ({ vendorsList = [], appConfig, isCompanyAshok }) => {
+export const getColumns = ({ vendorsList = [], appConfig = {}, isCompanyAshok }) => {
 
-    const { materialType = {} } = appConfig
+    const { materialType = {} } = appConfig || {}
 
     const getMaterialType = (row) => {
         const orderType = row.buyerDetail?.orderType;
