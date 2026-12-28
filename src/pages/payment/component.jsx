@@ -805,21 +805,7 @@ const Payments = ({
 
           {showPeriodFilter && duePeriod === "MONTHLY" && (
             <Box
-              sx={{
-                width: {
-                  xs: "100%",
-                  md: "auto"
-                },
-                "& .react-datepicker-wrapper": {
-                  width: "100%"
-                },
-                "& .react-datepicker__input-container": {
-                  width: "100%"
-                },
-                "& button, & input": {
-                  width: "100%"
-                }
-              }}
+
             >
               <DatePicker
                 selected={dueDate}
